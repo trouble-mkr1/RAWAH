@@ -1,0 +1,86 @@
+// shared mobile shell
+
+window.Rawah = {
+    context: null,
+    async api(url, options = {}) {
+        const headers = {...(options.headers || {})};
+        if(options.body !== undefined)headers['content-type'] = 'application/json';
+        if(options.method && !['GET', 'HEAD'].includes(options.method.toUpperCase()))headers['X-CSRF-Token'] = this.content?.csrf||''
+        const response = await fetch(url, {...options, headers});
+        if(response.status === 401) {
+            location.replace('/login');
+            throw new Error('Please sign in again');
+        }
+        const data = await response.json();
+        if(!response.ok)throw new Error(data.error || 'Request failed');
+        return data;
+    },
+    showMessage(element, text, error = false){
+        element.textContent = text;
+        element.className = 'message'+(error?' error':'');
+        element.hidden=!text;
+    },
+    has(key) {
+        return this.context.user.is_manager || this.context.user.permissions.includes(key);
+    }
+};
+
+
+async function initialize() {
+    const ctx = await Rawah.api('/api/auth/me');
+    Rawah.context = ctx;
+    const nav = document.getElementById('navigation');
+    const toggle = document.getElementById('menu-toggle');
+    toggle.addEventListener('click',() => {
+        nav.hidden =! nav.hidden;
+        toggle.setAttribute('aria-expanded',String(!nav.hidden));
+    });
+    for(const page of ctx.pages) {
+        const a = document.createElement('a');
+        a.href = page.path;
+        a.textContent = page.label;
+        if(location.pathname === page.path) {
+            a.classList.add('active');
+            a.setAttribute('aria-current', 'page');
+        }
+        if(!page.allowed) {
+            a.classList.add('locked');
+            const lock = document.createElement('span');
+            lock.className = 'lock-label';
+            lock.textContent = 'Locked';
+            a.append(lock);
+        }
+        nav.append(a);
+    }
+    const logout = document.createElement('button');
+    logout.type = 'button';
+    logout.textContent = 'Log out';
+    logout.addEventListener('click', async() => { 
+        try {
+            await Rawah.api('/api/auth/logout', {method:'POST'});
+            location.replace('/login');
+        } catch(error) {
+            Rawah.showMessage(document.getElementById('page-message'), error.message, true);
+        }
+    });
+    nav.append(logout);
+    const page = ctx.pages.find(item => item.path === location.pathname);
+    if(!page?.allowed) {
+        location.replace('/restricted');
+        return;
+    }
+    document.getElementById('page-title').textContent = page.label;
+    document.title = page.label+' | RAWAH';
+    document.getElementById('identity').textContent = 'Signed in as '+ctx.user.full_name;
+    if(page.path==='/dashboard') {
+        document.getElementById('dashboard-section').hidden = false;
+        document.getElementById('business-panel').hidden =! Rawah.has('dashboard');
+        document.getElementById('stock-panel').hidden =! Rawah.has('stock');
+    } else if(page.path==='/users') {
+        document.getElementById('users-section').hidden = false;
+        await window.RawahUsers.init();
+    } else document.getElementById('placeholder').hidden = false;
+}
+
+
+document.addEventListener('DOMContentLoaded',() => initialize().catch(error=>Rawah.showMessage(document.getElementById('page-message'),error.message,true)));

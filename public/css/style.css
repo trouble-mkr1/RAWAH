@@ -1,4 +1,446 @@
-:root{
+:root {
     --forest: #092417;
+    --green: #20543a;
+    --leaf: #84a833;
+    --ink: #18271f;
+    --muted: #59685f;
+    --bg: #f1f5f1;
+    --border: #d8e2d9;
+    --danger: #a82632;
+    --white: #fff;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background: var(--bg);
+    line-height: 1.5;
+    font-size: 16px;
+}
+
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+
+body {
+    margin: 0;
+    min-width: 280px;
+    min-height: 100vh;
+    min-height: 100dvh
+}
+
+
+button,
+input,
+a {
+    -webkit-tap-highlight-color: transparent
+}
+
+
+button,
+input {
+    font: inherit
+}
+
+
+button,
+a,
+input {
+    touch-action: manipulation
+}
+
+
+a {
+    color: var(--green)
+}
+
+
+[hidden] {
+    display: none!important
+}
+
+
+h1, h2, p {
+    margin: 0 0 .8rem
+}
+
+
+h1 {
+    font-size: 1.6rem;
+    line-height: 1.2;
+    letter-spacing: -0.25em
+}
+
+
+h2 {
+    font-size: 1.15rem;
+    line-height: 1.35
+}
+
+
+p {
+    overflow-wrap: anywhere
+}
+
+
+.muted {
+    color: var(--muted);
+    font-size: .92rem
+}
+
+
+.eyebrow {
+    font-size: .75rem;
+    letter-spacing: .08em;
+    font-weight: 700;
+    color: var(--green)
+}
+
+
+.login-page {
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    background: var(--forest)
+}
+
+
+.login-card {
+    width: min(100%, 420px);
+    background: white;
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: 0 16px 45px #0004
+}
+
+
+.login-logo {
+    display: block;
+    width: 126px;
+    height: 126px;
+    object-fit: contain;
+    border-radius: 15px;
+    margin: 0 auto 1.25rem
+}
+
+
+.login-card h1,
+.login-card>.muted {
+    text-align: center
+}
+
+
+.login-footer {
+    font-size: .8rem;
+    color: var(--muted);
+    text-align: center;
+    margin:1.2rem 0 0
+}
+
+
+.primary,
+.secondary,
+.menu-button {
+    min-height: 48px;
+    padding: .7rem 1rem;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    font-weight: 650;
+    cursor: pointer
+}
+
+
+.primary {
+    width: 100%;
+    background: var(--green);
+    color: #fff
+}
+
+
+.secondary {
+    background: white;
+    border-color: var(--border);
+    color: var(--green);
+    width: 100%
+}
+
+
+button:disabled {
+    opacity: .6;
+    cursor: not-allowed
+}
+
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+    outline: 3px solid #8ab045;
+    outline-offset: 2px
+}
+
+
+.link-button {
+    display: block;
+    text-align: center;
+    text-decoration: none
+}
+
+
+label:not(.check) {
+    display: block;
+    font-size: .9rem;
+    font-weight: 650;
+    margin: .85rem 0 .35rem
+}
+
+
+input:not([type=checkbox]) {
+    min-height: 48px;
+    width: 100%;
+    background: #fff;
+    border: 1px solid #b8c8bc;
+    border-radius: 10px;
+    padding: .65rem .8rem;
+    color: var(--ink);
+    font-size: 16px
+}
+
+
+.check {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    min-height: 48px;
+    cursor: pointer;
+    font-size: .92rem
+}
+
+
+.check input {
+    width: 21px;
+    height: 21px;
+    flex: none;
+    accent-color: var(--green)
+}
+
+
+fieldset {
+    margin: 1rem 0;
+    padding: .6rem .85rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-width: 0
+}
+
+
+legend {
+    font-size: .92rem;
+    font-weight: 700
+}
+
+
+.message {
+    margin: .8rem 0;
+    padding: .75rem;
+    border-radius: 8px;
+    background: #e9f1e8;
+    color: var(--green);
+    font-size: .9rem
+}
+
+
+.message.error {
+    background: #fcebed;
+    color: var(--danger)
+}
+
+
+.topbar {
+    background: var(--forest);
+    color: white;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: .7rem 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 5
+}
+
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    text-decoration: none;
+    color: white;
+    font-weight: 750;
+    letter-spacing: .08em
+}
+
+
+.brand img {
+    width: 44px;
+    height: 44px;
+    object-fit: cover;
+    border-radius: 6px
+}
+
+
+.brand small {
+    display: block;
+    font-size: .62rem;
+    letter-spacing: .14em;
+    color: #d1e1cc
+}
+
+
+.menu-button {
+    color: white;
+    background: transparent;
+    border-color: #607665;
+    padding: .55rem .85rem
+}
+
+
+.navigation {
+    background: var(--forest);
+    padding: .3rem 1rem 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: .25rem
+}
+
+
+.navigation a,
+.navigation button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 48px;
+    color: white;
+    text-decoration: none;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    padding: .6rem .8rem;
+    background: transparent;
+    font: inherit;
+    text-align: left
+}
+
+
+.navigation a.active {
+    background: #2c5138
+}
+
+
+.navigation a.locked {
+    color: #c5d1c5
+}
+
+
+.navigation .lock-label {
+    font-size: .75rem;
+    color:#bfcfc0
+}
+
+
+.navigation button {
+    border-color: #607665;
+    margin-top: .45rem;
+    cursor: pointer
+}
+
+
+.main {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 1.25rem 1rem 2rem
+}
+
+
+.panel {
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: white;
+    margin: 1rem 0;
+    overflow-wrap: anywhere
+}
+
+
+.footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: .8rem;
+    padding: 0 1rem 2rem
+}
+
+
+.user-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .9rem;
+    margin: .7rem 0
+}
+
+
+.user-card h3 {
+    margin: 0;
+    font-size: 1rem
+}
+
+
+.user-card p {
+    margin: .25rem 0 .6rem
+}
+
+
+.user-card details summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-weight: 650;
+    color: var(--green)
+}
+
+
+.user-card details summary::before {
+    content: '+';
+    margin-right: .5rem
+}
+
+
+.user-card details[open] summary::before {
+    content: '-'
+}
+
+
+.user-status {
+    font-size: .8rem;
+    font-weight: 650;
+    color: var(--green)
+}
+
+
+.user-status.inactive {
+    color: var(--danger)
+}
+
+
+@media(max-width:350px) {
+    .login-card {
+        padding: 1rem
+    }
     
+    .main {
+        padding: .9rem .65rem
+    }
+    
+    .panel {
+        padding: .85rem
+    }
 }
