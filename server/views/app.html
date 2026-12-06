@@ -1,107 +1,109 @@
 <!doctype html>
 <html lang="en">
     <head>
-        <meta charset = "utf-8">
-        <meta name = "viewport" content = "width=device-width, initial-scale=1">
-        <meta name = "theme-color" content = "#092417">
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#092417">
         <title>RAWAH Enterprises</title>
-        <link rel = "stylesheet" href = "/css/style.css">
-        <script src = "/js/app.js" defer></script>
-        <script src = "/js/users.js" defer></script>
+        <link rel="stylesheet" href="/css/style.css">
+        <script src="/js/app.js" defer></script>
+        <script src="/js/users.js" defer></script>
     </head>
     <body>
-        <header class = "topbar">
-            <a href = "/" class = "brand">
-                <img src = "/images/rawah-logo.webp" alt = "">
+        <header class="topbar">
+            <a href="/" class="brand">
+                <img src="/images/rawah-logo.webp" alt="">
                 <span>RAWAH <small>ENTERPRISES</small></span>
             </a>
-            <button type = "button" id = "menu-toggle" class = "menu-button" aria-controls = "navigation" aria-expanded = "false">Menu</button></header>
-            <nav id = "navigation" class = "navigation" aria-label = "Main navigation" hidden></nav>
-            <main class = "main" id = "main">
-                <p id = "identity" class = "muted"></p>
-                <h1 id = "page-title">Loading...</h1>
-                <p id = "page-message" class = "message" role = "status" hidden></p>
-                
-                <section id = "dashboard-section" hidden>
-                    <div class = "panel" id = "business-panel" hidden>
-                        <h2>Business overview</h2>
-                        <p class = "muted">Sales, collections and customer summary will be connected in a later phase.</p>
-                    </div>
-                    <div class = "panel" id = "stock-panel" hidden>
-                        <p class = "eyebrow">GRAPE JUICE · 220 ML</p>
-                        <h2>Production & stock</h2>
-                        <p class = "muted">Stock entries and history will be connected in the production phase.</p>
-                    </div>
-                </section>
+            <button type="button" id="menu-toggle" class="menu-button" aria-controls="navigation" aria-expanded="false">Menu</button>
+        </header>
+        <nav id="navigation" class="navigation" aria-label="Main navigation" hidden></nav>
+        <main class="main" id="main">
+            <p id="identity" class="muted"></p>
+            <h1 id="page-title">Loading...</h1>
+            <p id="page-message" class="message" role="status" hidden></p>
 
-                <section id = "placeholder" class = "panel" hidden>
-                    <h2>Module ready for development</h2>
-                    <p>This page is protected. Its business functions will be implemented in the next development phases.</p>
-                </section>
-                
-                <section id = "users-section" hidden>
-                    <div class = "panel">
-                        <h2>Create new user</h2>
-                        <p class = "muted">Choose the pages and sections this person may use.</p>
-                        <form id="create-user">
+            <section id="dashboard-section" hidden>
+                <div class="panel" id="business-panel" hidden>
+                    <h2>Business overview</h2>
+                    <p class="muted">Sales, collections and customer summary will be connected in a later phase.</p>
+                </div>
+                <div class="panel" id="stock-panel" hidden>
+                    <p class="eyebrow">GRAPE JUICE · 200 ML</p>
+                    <h2>Production & stock</h2>
+                    <p class="muted">Stock entries and history will be connected in the production phase.</p>
+                </div>
+            </section>
 
-                            <label for = "full-name">Full name</label>
-                            <input
-                                id = "full-name"
-                                name = "full_name"
-                                required maxlength = "100"
-                                autocomplete = "off"
-                            >
+            <section id="placeholder" class="panel" hidden>
+                <h2>Module ready for development</h2>
+                <p>This page is protected. Its business functions will be implemented in the next development phases.</p>
+            </section>
 
-                            <label for = "new-username">Username</label>
-                            <input
-                                id = "new-username"
-                                name = "username"
-                                required
-                                minlength = "3"
-                                maxlength = "40"
-                                pattern = "[a-zA-Z0-9_.\-]+"
-                                autocomplete = "off"
-                                autocapitalize = "none"
-                                spellcheck = "false"
-                            >
+            <section id="users-section" hidden>
+                <div class="panel">
+                    <h2>Create new user</h2>
+                    <p class="muted">Choose the pages and sections this person may use.</p>
+                    <form id="create-user">
 
-                            <label for = "new-password">Password (at least 12 characters)</label>
-                            <input
-                                id = "new-password"
-                                name="password"
-                                type="password"
-                                required
-                                minlength = "12"
-                                autocomplete = "new-password"
-                            >
+                        <label for="full-name">Full name</label>
+                        <input
+                            id="full-name"
+                            name="full_name"
+                            required
+                            maxlength="100"
+                            autocomplete="off"
+                        >
 
-                            <label for = "confirm-password">Confirm password</label>
-                            <input
-                                id = "confirm-password"
-                                type = "password"
-                                required
-                                minlength = "12"
-                                autocomplete = "new-password"
-                            >
+                        <label for="new-username">Username</label>
+                        <input
+                            id="new-username"
+                            name="username"
+                            required
+                            minlength="3"
+                            maxlength="40"
+                            pattern="[a-zA-Z0-9_.\-]+"
+                            autocomplete="off"
+                            autocapitalize="none"
+                            spellcheck="false"
+                        >
 
-                            <fieldset>
-                                <legend>Allow access to</legend>
-                                <div id = "permission-choices"></div>
-                            </fieldset>
+                        <label for="new-password">Password (at least 12 characters)</label>
+                        <input
+                            id="new-password"
+                            name="password"
+                            type="password"
+                            required
+                            minlength="12"
+                            autocomplete="new-password"
+                        >
 
-                            <button type = "submit" class = "primary">Create user</button>
-                            <p id="create-message" class = "message" role = "status" hidden></p>
-                        </form>
-                    </div>
-                    <div class = "panel">
-                        <h2>Existing users</h2>
-                        <p class = "muted">Edit permissions or deactivate an account. Historical records stay intact.</p>
-                        <div id = "user-list"></div>
-                        <p id = "list-message" class = "message" role = "status" hidden></p>
-                    </div>
-                </section>
-            </main>
-        <footer class = "footer">RAWAH Enterprises · Development build</footer>
+                        <label for="confirm-password">Confirm password</label>
+                        <input
+                            id="confirm-password"
+                            type="password"
+                            required
+                            minlength="12"
+                            autocomplete="new-password"
+                        >
+
+                        <fieldset>
+                            <legend>Allow access to</legend>
+                            <div id="permission-choices"></div>
+                        </fieldset>
+
+                        <button type="submit" class="primary">Create user</button>
+                        <p id="create-message" class="message" role="status" hidden></p>
+                    </form>
+                </div>
+                <div class="panel">
+                    <h2>Existing users</h2>
+                    <p class="muted">Edit permissions or deactivate an account. Historical records stay intact.</p>
+                    <div id="user-list"></div>
+                    <p id="list-message" class="message" role="status" hidden></p>
+                </div>
+            </section>
+        </main>
+        <footer class="footer">RAWAH Enterprises · Development build</footer>
     </body>
 </html>

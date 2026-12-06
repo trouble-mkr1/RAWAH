@@ -2,12 +2,12 @@
 
 Mobile-first business management system for one product: RAWAH Grape Juice, 200 ml.
 
-This package overlays the initial project in `Desktop\RAWAH`. It implements database schema, login/logout, manager creation, user permissions, and a protected mobile navigation shell. Business pages are intentionally placeholders. No existing customer, stock, or expense records are imported.
+This correction package is based on the merged project at `Desktop\RAWAH`. See `PHASE_2_FIXES.md` for essential edits and file deletions. It implements database schema, login/logout, manager creation, user permissions, and a protected mobile navigation shell. Business pages are intentionally placeholders. No existing customer, stock, or expense records are imported.
 
 ## Start here (Windows / VS Code)
 
-1. Keep your existing `.env`, `.git` and `package-lock.json`. Do not replace or delete them. Copy the contents of the extracted `RAWAH-phase-2` folder into your existing `RAWAH` folder, allowing replacement of the supplied files. The ZIP intentionally does not contain `.env`, `.git`, `node_modules`, or real passwords.
-2. Confirm you are on `dev` or an agreed feature branch, not `main`. Run `npm install` if needed (the existing package dependencies are unchanged). Run `npm test`.
+1. Keep your existing `.env`, `.git` and `package-lock.json`. Do not replace or delete them. Use the formatted files as references or copy the corresponding files into the existing project; remove the unintended tests listed in PHASE_2_FIXES.md. The ZIP intentionally does not contain `.env`, `.git`, `node_modules`, or real passwords.
+2. Confirm you are on your own branch (`dev` or `noob-developer`), not `main`. Run `npm install` if needed (the existing package dependencies are unchanged). Run `npm test`.
 3. In pgAdmin, expand Databases, right-click **rawah_enterprises** > Query Tool. Run `SELECT current_database();` and confirm the correct database. Open `database/schema.sql` in that Query Tool and execute the entire file once (F5). This is an initial schema, not a migration for an already populated database. Do not rerun it if the tables exist. If it errors, copy the exact error (not credentials); the transaction rolls back on failure.
 4. Add a secret to your existing `.env`. Generate it in PowerShell with:
    ```powershell
@@ -34,7 +34,7 @@ This package overlays the initial project in `Desktop\RAWAH`. It implements data
 - Create a second test user with only `stock`. Sign in. `/dashboard` should open with production/stock panel only, not business overview; `/analysis` should be blocked.
 - Create partner with all eight checkboxes; all business pages should open, Manage Users should be blocked.
 - As manager, change a test account's permissions and deactivate it. Its old session should no longer grant access. Confirm it cannot log in while inactive.
-- In browser DevTools, Ctrl+Shift+M to toggle device mode. Test widths 320, 360, 390, 430 px. Menu, login, checkboxes, and buttons should fit without horizontal scrolling. Test a real phone before production. A physical phone cannot use the PC's localhost; for local testing use the PC's LAN IP on the same trusted network and allow the development port only on your private network, or use a secure staging deployment. Do not expose the local server to the public internet.
+- Use your physical phone: connect phone and PC to the same trusted private Wi-Fi, run `ipconfig` in PowerShell, find the IPv4 address of the active Wi-Fi adapter, and open `http://YOUR_IPV4:3001` on the phone. Keep `npm start` running. Leave APP_ORIGIN unset during local development. If blocked, check Windows Firewall and allow Node/port 3001 only on the private network. Do not disable the firewall, forward the port on the router or expose the development server publicly. Local HTTP is unencrypted: use test credentials only. Test menu, forms and buttons for horizontal overflow.
 - Verify schema with `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;` and `SELECT * FROM current_stock;` (zero before entries). No default credentials or business data are seeded.
 
 ## API and file contract
@@ -54,4 +54,4 @@ Authenticated mutation requests must send `X-CSRF-Token` from `/api/auth/me`. Fr
 
 Use a supported Node.js LTS version, HTTPS, a strong secret, secure session cookies, verified reverse-proxy configuration, a non-superuser database role, backups, manager recovery/password change workflow, deployment-specific rate limiting and real PostgreSQL/mobile tests. `NODE_ENV=production` requires `APP_ORIGIN` with HTTPS. Set `TRUST_PROXY=1` only when the actual hosting topology has exactly one trusted reverse proxy and that proxy sanitizes forwarded headers. Do not expose test accounts or the database publicly. The rate limiter is in memory and intended for one application instance.
 
-Read `ROADMAP.md` for the complete plan and collaborator assignments.
+Read `PHASE_2_FIXES.md` for the repair log and verification sequence. Next: Customers, then Production & Stock, then Line Sales and Payments, then Expenses, Billing, Monthly Analysis, and Deployment.
