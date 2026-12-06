@@ -1,44 +1,92 @@
-require("dotenv").config();
 
-const express = require("express");
-const path = require("path");
-const pool = require("./db");
+require('dotenv').config();
+
+const express = require('express');
+const session = require('express-session');
+const PgStore = require('connect-pg-simple')(session);
+const helmet = require('helmet');
+const path = require('node:path');
+
+const pool = require('./db');
+const { loadUser, sameOrigin } = require('./middleware/auth');
+const { PAGES, canOpen, landingPage } = require('./permissions');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = Number(process.env.PORT || 3001);
+const production = process.env.NODE_ENV === 'production';
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true}));
+const publicDir = path.join(__dirname,'../public');
+const viewsDir = path.join(__dirname,'views');
 
-app.use(
-    express.static(
-        path.join(__dirname, "../public")
-    )
-);
+function configure() {
+    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) throw new Error('Set SESSION_SECRET (at least 32 characters) in .env.');
 
-app.get("/", (req, res) => {
-    res.send("RAWAH ENTERPRISES Server is running");
-});
+    if (production && !process.env.APP_ORIGIN?.startsWith('https://')) throw new Error('Production requires HTTPS APP_ORIGIN.');
 
-async function start_server() {
+    if (production && process.env.TRUST_PROXY === '1') app.set('trust proxy',1);
+
+    app.disable('x-powered-by');
+
+    app.use(helmet({strictTransportSecurity:production?undefined:false,
+        contentSecurityPolicy:{directives:{upgradeInsecureRequests:production?[]:null}}}));
+
+    // Only public CSS, JS and images are served statically; HTML pages stay private.
+    for(const folder of ['css','js','images']) app.use('/'+folder,express.static(path.join(publicDir,folder)));
+
+    app.use(express.json({limit:'32kb'}));
+
+    app.use(session({name:'rawah.sid',secret:process.env.SESSION_SECRET,
+        store:new PgStore({pool,tableName:'user_sessions'}),resave:false,saveUninitialized:false,
+        cookie:{httpOnly:true,sameSite:'lax',secure:production,maxAge:12*60*60*1000}}));
+
+    app.use((req,res,next)=>{res.set('Cache-Control','no-store');next();});
+
+    app.use(sameOrigin);
+    app.use(loadUser);
+
+    app.use('/api/auth',require('./routes/auth'));
+    app.use('/api/users',require('./routes/users'));
+
+    app.get('/',(req,res)=>res.redirect(req.user?landingPage(req.user):'/login'));
+
+    app.get('/login',(req,res)=>req.user?res.redirect(landingPage(req.user)):res.sendFile(path.join(viewsDir,'login.html')));
+
+    for(const page of PAGES) app.get(page.path,(req,res)=>{
+        if(!req.user) return res.redirect('/login');
+        if(!canOpen(req.user,page)) return res.status(403).sendFile(path.join(viewsDir,'restricted.html'));
+        res.sendFile(path.join(viewsDir,'app.html'));
+    });
+
+    app.get('/restricted',(req,res)=>req.user?res.status(403).sendFile(path.join(viewsDir,'restricted.html')):res.redirect('/login'));
+
+    app.use('/api',(req,res)=>res.status(404).json({error:'API not found.'}));
+
+    app.use((req,res)=>res.status(404).send('Page not found.'));
+
+    app.use((error,req,res,next)=>{
+        console.error('Request failed:',error.code || error.name);
+        if(res.headersSent) return next(error);
+        res.status(error.status===400?400:500).json({error:error.status===400?'Invalid request.':'Server error. Please try again.'});
+    });
+}
+
+async function startServer() {
     try {
-        await pool.query("SELECT 1");
+        configure();
 
-        console.log("PostgreSQL connected successfully");
+        await pool.query('SELECT 1 FROM users LIMIT 1');
+        await pool.query('SELECT 1 FROM user_sessions LIMIT 1');
 
-        app.listen(PORT, () => {
-            console.log(
-                `Server running at http://localhost:$?DIL1?`
-            );
-        });
-    } catch (error) {
-        console.error(
-            "Database connection failed:",
-            error.message
-        );
+        console.log('PostgreSQL connected successfully');
 
-        process.exit(1);
+        app.listen(PORT,()=>console.log('Server running at http://localhost:'+PORT));
+    } catch(error){
+        console.error('Startup failed:',error.message);
+        await pool.end();
+        process.exitCode=1;
     }
 }
 
-start_server();
+if(require.main===module) startServer();
+
+module.exports={app,configure};
