@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang = "en">
+    <head>
+        <meta charset = "utf-8">
+        <meta name = "viewport" content = "width=device-width, initial-scale=1">
+        <meta name = "theme-color" content = "#092417">
+        <title>Login | RAWAH</title>
+        <link rel = "stylesheet" href = "/css/style.css">
+        <script src = "/js/login.js" defer></script>
+    </head>
+    <body class = "login-page">
+        <main class = "login-card">
+            <img class = "login-logo" src = "/images/rawah-logo.webp" alt = "RAWAH Juice">
+            <h1>Welcome back</h1>
+            <p class = "muted">sign in to RAWAH Enterprises</p>
+            <form id = "login-form">
+
+                <label for = "username">Username</label>
+                <input
+                    id = "username"
+                    name = "username"
+                    autocomplete = "username"
+                    autocapitalize = "none"
+                    spellcheck = "false"
+                    required
+                    maxlength = "40"
+                >
+
+                <label for = "password">Password</label>
+                <input
+                    id = "password"
+                    name = "password"
+                    type = "password"
+                    autocomplete = "current-password"
+                    required
+                >
+
+                <label class = "check">
+                    <input id = "show-password" type = "checkbox">
+                    Show password
+                </label>
+
+                <p id = "message" class = "message" role = "alert" hidden></p>
+                <button type = "submit" class = "primary">Sign in</button>
+            </form>
+            <p class = "login-footer">Private business workspace</p>
+        </main>
+    </body>
+</html>

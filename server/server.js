@@ -28,7 +28,7 @@ async function start_server() {
 
         app.listen(PORT, () => {
             console.log(
-                `Server running at http://localhost:$?DIL1?`
+                `Server running at http://localhost: + PORT`
             );
         });
     } catch (error) {

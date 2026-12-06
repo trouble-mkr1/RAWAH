@@ -1,24 +1,57 @@
-# RAWAH ENTERPRISES
+# RAWAH Enterprises — Phase 2
 
-A mobile-first business management system for
-RAWAH Enterprises.
+Mobile-first business management system for one product: RAWAH Grape Juice, 200 ml.
 
-## Features
+This package overlays the initial project in `Desktop\RAWAH`. It implements database schema, login/logout, manager creation, user permissions, and a protected mobile navigation shell. Business pages are intentionally placeholders. No existing customer, stock, or expense records are imported.
 
-- Dashboard
-- Production and stock management
-- Line sales
-- Customer management
-- Payment collection
-- Production expenses
-- Salary and rent management
-- Billing
-- Monthly analysis
-- Role-based user management
+## Start here (Windows / VS Code)
 
-## Technology Stack
+1. Keep your existing `.env`, `.git` and `package-lock.json`. Do not replace or delete them. Copy the contents of the extracted `RAWAH-phase-2` folder into your existing `RAWAH` folder, allowing replacement of the supplied files. The ZIP intentionally does not contain `.env`, `.git`, `node_modules`, or real passwords.
+2. Confirm you are on `dev` or an agreed feature branch, not `main`. Run `npm install` if needed (the existing package dependencies are unchanged). Run `npm test`.
+3. In pgAdmin, expand Databases, right-click **rawah_enterprises** > Query Tool. Run `SELECT current_database();` and confirm the correct database. Open `database/schema.sql` in that Query Tool and execute the entire file once (F5). This is an initial schema, not a migration for an already populated database. Do not rerun it if the tables exist. If it errors, copy the exact error (not credentials); the transaction rolls back on failure.
+4. Add a secret to your existing `.env`. Generate it in PowerShell with:
+   ```powershell
+   node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
+   ```
+   Add `SESSION_SECRET=the_generated_value` on a new line. Keep the existing PostgreSQL connection settings. Do not send or commit this secret. Each developer uses a separate local `.env` and database.
+5. Run `npm run create-manager`. Enter your name, username, and a new password (minimum 12 characters, maximum 72 UTF-8 bytes). Confirm it by typing it again. Password input is intentionally hidden. This script is only for creating the first manager. If you already have one, do not rerun it.
+6. Run `npm start` and open http://localhost:3001. It redirects to login. Sign in with your manager credentials. In Menu > Manage Users, create test accounts and choose permissions. The Dashboard is a protected shell, not a finished business dashboard.
+7. Try the test matrix below. Do not enter actual business data yet. Do not deploy this development build publicly yet.
 
-- HTML, CSS, JavaScript
-- Node.js
-- Express.js
-- PostgreSQL
+## Permission model
+
+- Manager: full access including user management. Only the first manager can create or modify accounts; this is an intentional V1 decision.
+- Each other user: one or more of the eight independent permissions defined in `server/permissions.js`. No hard-coded delivery/production roles.
+- `dashboard` grants business summary; `stock` grants stock/production section of the same dashboard. Neither implies the other.
+- Navigation lists every page, including locked pages. Actual pages and APIs are server-protected. Page names are not permission checks; future routes must explicitly use the permission middleware.
+- Accounts can be deactivated; historical identity is preserved. Password reset/change UI is not included yet. Password hashes are never sent to the browser.
+
+## Local acceptance tests
+
+- `npm test`: permission, credential and mock HTTP integration tests. These do not execute real SQL.
+- From manager account, visit all navigation entries; no access restricted pages should appear.
+- Create a test user with only `delivery`. Log out, log in as that user. Landing page should be `/delivery`. Attempt `/dashboard`, `/users`, `/analysis` and `/api/users` directly. Expect HTTP 403 / restricted page.
+- Create a second test user with only `stock`. Sign in. `/dashboard` should open with production/stock panel only, not business overview; `/analysis` should be blocked.
+- Create partner with all eight checkboxes; all business pages should open, Manage Users should be blocked.
+- As manager, change a test account's permissions and deactivate it. Its old session should no longer grant access. Confirm it cannot log in while inactive.
+- In browser DevTools, Ctrl+Shift+M to toggle device mode. Test widths 320, 360, 390, 430 px. Menu, login, checkboxes, and buttons should fit without horizontal scrolling. Test a real phone before production. A physical phone cannot use the PC's localhost; for local testing use the PC's LAN IP on the same trusted network and allow the development port only on your private network, or use a secure staging deployment. Do not expose the local server to the public internet.
+- Verify schema with `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;` and `SELECT * FROM current_stock;` (zero before entries). No default credentials or business data are seeded.
+
+## API and file contract
+
+| Route | Method | Access |
+|---|---|---|
+| `/api/auth/login` | POST | Public; JSON username/password |
+| `/api/auth/me` | GET | Signed in; identity, permissions, CSRF token, navigation |
+| `/api/auth/logout` | POST | Signed in, CSRF token |
+| `/api/users` | GET | Manager |
+| `/api/users` | POST | Manager; full_name, username, password, permissions; CSRF |
+| `/api/users/:id` | PATCH | Manager; permissions, is_active; CSRF |
+
+Authenticated mutation requests must send `X-CSRF-Token` from `/api/auth/me`. Frontend uses `Rawah.api()`. Never trust a user ID supplied by the browser as the recorder. Use `req.user.id`. For every future business API, use `requirePermission('key')` (or an explicit narrow authorization rule). The UI cannot provide security by itself.
+
+## Before production
+
+Use a supported Node.js LTS version, HTTPS, a strong secret, secure session cookies, verified reverse-proxy configuration, a non-superuser database role, backups, manager recovery/password change workflow, deployment-specific rate limiting and real PostgreSQL/mobile tests. `NODE_ENV=production` requires `APP_ORIGIN` with HTTPS. Set `TRUST_PROXY=1` only when the actual hosting topology has exactly one trusted reverse proxy and that proxy sanitizes forwarded headers. Do not expose test accounts or the database publicly. The rate limiter is in memory and intended for one application instance.
+
+Read `ROADMAP.md` for the complete plan and collaborator assignments.
