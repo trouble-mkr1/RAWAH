@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="/css/style.css">
         <link rel="stylesheet" href="/css/customers.css">
         <script src="/js/app.js" defer></script>
+        <script src="/js/customer.js" defer></script>
         <script src="/js/users.js" defer></script>
     </head>
     <body>
@@ -39,6 +40,121 @@
             <section id="placeholder" class="panel" hidden>
                 <h2>Module ready for development</h2>
                 <p>This page is protected. Its business functions will be implemented in the next development phases.</p>
+            </section>
+
+            <section id="customers-section" hidden>
+                <div id="customer-directory">
+                    <details class="panel" id="customer-create-panel">
+                        <summary class="customer-summary">+ Add customer</summary>
+                        <form id="customer-create-form">
+                            <label for="shop-name">Shop name</label>
+                            <input id="shop-name" name="shop_name" maxlength="150" required>
+
+                            <label for="shop-phone">Phone number (optional)</label>
+                            <input id="shop-phone" name="phone" type="tel" maxlength="40">
+
+                            <label for="shop-address">Address (optional)</label>
+                            <textarea id="shop-address" name="address" maxlength="500" rows="2"></textarea>
+
+                            <label for="shop-rate">Default rate per bottle (₹)</label>
+                            <input id="shop-rate" name="default_rate" type="number"
+                                inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required>
+
+                            <label for="shop-opening">Opening balance (₹)</label>
+                            <input id="shop-opening" name="opening_balance" type="number"
+                                inputmode="decimal" min="-9999999999.99" max="9999999999.99"
+                                step="0.01" value="0" required>
+                            <p class="muted">Positive = shop owes RAWAH. Negative = advance paid by the shop.</p>
+
+                            <label for="shop-opening-date">Balance as of date</label>
+                            <input id="shop-opening-date" name="opening_date" type="date" required>
+                            <p class="muted">Do not enter the same debt again as an old delivery.</p>
+
+                            <button class="primary" type="submit">Save customer</button>
+                        </form>
+                    </details>
+                    <p id="customer-create-message" class="message" role="status" hidden></p>
+
+                    <div class="panel">
+                        <form id="customer-search-form">
+                            <label for="customer-search">Search shops</label>
+                            <input id="customer-search" type="search" name="search"
+                                placeholder="Shop, phone or address" maxlength="150">
+                            <label for="customer-filter">Filter</label>
+                            <select id="customer-filter" name="filter">
+                                <option value="all">All shops</option>
+                                <option value="pending">Pending payments</option>
+                                <option value="settled">Settled</option>
+                                <option value="credit">Advance / credit</option>
+                                <option value="inactive">Inactive</option>
+                            </select>
+                            <button class="secondary customer-spaced" type="submit">Search</button>
+                        </form>
+                        <p id="customer-list-message" class="message" role="status" hidden></p>
+                        <div id="customer-list"></div>
+                        <div class="customer-pagination" id="customer-list-pages" hidden>
+                            <button id="customer-previous" class="secondary" type="button">Previous</button>
+                            <span id="customer-page-number"></span>
+                            <button id="customer-next" class="secondary" type="button">Next</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="customer-profile" hidden>
+                    <button id="customer-back" class="secondary" type="button">Back to customers</button>
+                    <p id="customer-profile-message" class="message" role="status" hidden></p>
+                    <div id="customer-profile-content" hidden>
+                        <div class="panel">
+                            <h2 id="customer-profile-name"></h2>
+                            <p id="customer-profile-contact" class="muted"></p>
+                            <p id="customer-profile-status" class="muted"></p>
+                            <div class="customer-metrics" id="customer-metrics"></div>
+                            <p id="customer-added-by" class="muted customer-spaced"></p>
+                        </div>
+
+                        <details id="customer-edit-panel" class="panel">
+                            <summary class="customer-summary">Edit shop details</summary>
+                            <form id="customer-edit-form">
+                                <label for="edit-shop-name">Shop name</label>
+                                <input id="edit-shop-name" name="shop_name" maxlength="150" required>
+
+                                <label for="edit-shop-phone">Phone (optional)</label>
+                                <input id="edit-shop-phone" name="phone" type="tel" maxlength="40">
+
+                                <label for="edit-shop-address">Address (optional)</label>
+                                <textarea id="edit-shop-address" name="address" maxlength="500" rows="2"></textarea>
+
+                                <label for="edit-shop-rate">Default rate (₹)</label>
+                                <input id="edit-shop-rate" name="default_rate" type="number"
+                                    inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required>
+
+                                <label class="check">
+                                    <input name="is_active" type="checkbox">
+                                    Shop active
+                                </label>
+                                <p class="muted">Inactive shops retain their history and outstanding balance.</p>
+                                <button class="primary" type="submit">Save changes</button>
+                            </form>
+                        </details>
+
+                        <div class="panel">
+                            <h2>Account history</h2>
+                            <label for="customer-history-month">Month (optional)</label>
+                            <input id="customer-history-month" type="month">
+                            <button id="customer-history-all" class="secondary customer-spaced" type="button">
+                                Show all dates
+                            </button>
+                            <p class="muted customer-spaced">Newest first. Balance includes earlier transactions.</p>
+                            <p id="customer-history-message" class="message" role="status" hidden></p>
+                            <div id="customer-history-list"></div>
+                            <div class="customer-pagination" id="customer-history-pages" hidden>
+                                <button id="history-previous" class="secondary" type="button">Previous</button>
+                                <span id="history-page-number"></span>
+                                <button id="history-next" class="secondary" type="button">Next</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </section>
 
             <section id="users-section" hidden>

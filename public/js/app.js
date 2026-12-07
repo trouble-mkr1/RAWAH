@@ -86,7 +86,6 @@ async function initialize() {
     } else if (page.path === '/customers') {
         document.getElementById('customers-section').hidden = false;
         await window.RawahCustomers.init();
-    } else if (page.path === '/users') {
     } 
     else if (page.path === '/users') {
         document.getElementById('users-section').hidden = false;

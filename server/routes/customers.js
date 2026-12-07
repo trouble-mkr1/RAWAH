@@ -25,7 +25,7 @@ router.get('/', async(req, res, next) => {
 
     try {
         const result = await pool.query(
-            `SELECT c.id, c.shop_name, c.address, c.default_rate, b.balance 
+            `SELECT c.id, c.shop_name,c.phone, c.address, c.default_rate,c.is_active, b.balance 
              FROM customers c JOIN customer_balances b ON b.customer_id=c.id
              WHERE (
                  strpos(lower(c.shop_name), lower($1)) > 0 OR
