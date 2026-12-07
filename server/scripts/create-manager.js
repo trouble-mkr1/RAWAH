@@ -42,7 +42,7 @@ async function main() {
         }
         const fullName = normalizeName(await ask('Your full name: '));
         const username = normalizeUsername(await ask('Manager username: '));
-        const password = await secret('Password (hidden, at least 12 characters): ');
+        const password = await secret('Password (hidden, at least 8 characters): ');
         const confirm = await secret('Confirm password: ');
         if (
             !fullName || fullName.length > 100 ||

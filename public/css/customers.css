@@ -1,0 +1,132 @@
+
+#customers-section select,
+#customers-section textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.65rem 0.8rem;
+    background: var(--white);
+    border: 1px solid #b8c8bc;
+    border-radius: 10px;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+}
+
+#customers-section textarea {
+    resize: vertical;
+}
+
+#customers-section select:focus-visible,
+#customers-section textarea:focus-visible {
+    outline: 3px solid var(--leaf);
+    outline-offset: 2px;
+}
+
+.customer-summary {
+    min-height: 44px;
+    padding: 0.5rem 0;
+    color: var(--green);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.customer-spaced {
+    margin-top: 0.8rem;
+}
+
+.customer-card {
+    display: block;
+    width: 100%;
+    padding: 0.85rem;
+    margin-top: 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.customer-card.Pending {
+    background: #fff2f3;
+    border-color: #e5a9ae;
+    border-left: 4px solid var(--danger);
+}
+
+.customer-card strong,
+.customer-card span {
+    display: block;
+}
+
+.customer-card strong {
+    font-size: 1rem;
+    margin-bottom: 0.25rem;
+}
+
+.customer-balance {
+    font-weight: 700;
+    margin-top: 0.4rem;
+}
+
+.customer-balance.Pending {
+    color: var(--danger);
+}
+
+.customer-balance.credit,
+.customer-balance.settled {
+    color: var(--green);
+}
+
+.customer-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.35rem;
+    align-items: center;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+}
+
+.customer-pagination button {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.85rem;
+}
+
+.customer-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+.customer-metric {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.customer-metric span,
+.customer-metric strong {
+    display: block;
+}
+
+.customer-metric strong {
+    font-size: 1.05rem;
+}
+
+.customer-history-card {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-top: 0.7rem;
+    padding: 0.75rem;
+    overflow-wrap: anywhere;
+}
+
+.customer-history-card p {
+    margin: 0.25rem 0;
+}
+
+.customer-history-amount {
+    font-weight: 700;
+}

@@ -30,7 +30,7 @@ router.post('/', requireCsrf, async (req, res, next) => {
         !validPermissions(permissions)
     ) {
         return res.status(400).json({
-            error: 'Enter a name, valid username, password of at least 12 characters ' +
+            error: 'Enter a name, valid username, password of at least 8 characters ' +
                 '(max 72 bytes), and at least one permission.'
         });
     }
