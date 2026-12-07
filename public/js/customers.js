@@ -42,10 +42,10 @@ window.RawahCustomers = (() => {
         const amount = Number(value);
 
         if (amount > 0) {
-            return { label: 'Pending: ' + money(amount), style: 'Pending' };
+            return { label: 'Pending: ' + money(amount), style: 'pending' };
         }
         if (amount < 0) {
-            return { label: 'Advance: ' + money(amount), style: 'credit' };
+            return { label: 'Advance: ' + money(-amount), style: 'credit' };
         }
         return { label: 'Settled' + money(0), style: 'settled' };
     }

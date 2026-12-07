@@ -48,7 +48,7 @@
     overflow-wrap: anywhere;
 }
 
-.customer-card.Pending {
+.customer-card.pending {
     background: #fff2f3;
     border-color: #e5a9ae;
     border-left: 4px solid var(--danger);
