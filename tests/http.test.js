@@ -196,7 +196,7 @@ test('HTTP authentication and page restrictions with simulated database', async 
         const newUser = {
             full_name: 'Test Worker',
             username: 'worker',
-            password: 'test-only-password',
+            password: 'Test1234',
             permissions: ['stock']
         };
         assert.equal((await post('/api/users', newUser, managerCookie)).status, 403);
@@ -209,7 +209,7 @@ test('HTTP authentication and page restrictions with simulated database', async 
         assert.equal((await post('/api/users', newUser, managerCookie, manager.csrf)).status, 409);
         const workerLogin = await post('/api/auth/login', {
             username: 'worker',
-            password: 'test-only-password'
+            password: 'Test1234'
         });
         assert.equal(workerLogin.status, 200);
         const workerCookie = workerLogin.headers.get('set-cookie').split(';')[0];
@@ -222,7 +222,7 @@ test('HTTP authentication and page restrictions with simulated database', async 
         assert.equal((await get('/api/auth/me', workerCookie)).status, 401);
         assert.equal((await post('/api/auth/login', {
             username: 'worker',
-            password: 'test-only-password'
+            password: 'Test1234'
         })).status, 401);
     } finally {
         await new Promise(resolve => server.close(resolve));

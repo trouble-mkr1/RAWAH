@@ -54,7 +54,9 @@ test('credential validation and bcrypt byte limit', () => {
     assert.equal(normalizeUsername('  PARTNER_1 '), 'partner_1');
     assert.ok(validUsername('partner_1'));
     assert.equal(validUsername('a'), false);
-    assert.equal(validPassword('12345678901'), false);
+    assert.equal(validPassword('1234567'), false);
+    assert.ok(validPassword('12345678'));
+    assert.ok(validPassword('12345678901'));
     assert.ok(validPassword('example-password'));
     assert.equal(validPassword('é'.repeat(37)), false);
 });
