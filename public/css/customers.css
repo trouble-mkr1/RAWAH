@@ -69,7 +69,7 @@
     margin-top: 0.4rem;
 }
 
-.customer-balance.Pending {
+.customer-balance.pending {
     color: var(--danger);
 }
 
