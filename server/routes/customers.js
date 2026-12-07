@@ -10,23 +10,29 @@ const {
     pageNumber,
     validMonth
 } = require('../customer-validation');
+
 const router = express.Router();
 const PAGE_SIZE = 30;
 
+// Delivery-only access will use a separate, limited API in Phase 5.
 router.use(requirePermission('customers'));
-router.get('/', async(req, res, next) => {
+
+router.get('/', async (req, res, next) => {
     const page = pageNumber(req.query.page);
     const search = req.query.search ?? '';
     const filter = req.query.filter ?? 'all';
 
-    if(!page || typeof search !== 'string'  || search.length >150 || !['all', 'pending', 'settled', 'credit', 'inactive'].includes(filter)){
-        return res.status(400).json({error: 'Invalid Search!!'});
+    if (!page || typeof search !== 'string' || search.length > 150 ||
+        !['all', 'pending', 'settled', 'credit', 'inactive'].includes(filter)) {
+        return res.status(400).json({ error: 'Invalid search or filter.' });
     }
 
     try {
         const result = await pool.query(
-            `SELECT c.id, c.shop_name,c.phone, c.address, c.default_rate,c.is_active, b.balance 
-             FROM customers c JOIN customer_balances b ON b.customer_id=c.id
+            `SELECT c.id, c.shop_name, c.phone, c.address,
+                    c.default_rate, c.is_active, b.balance
+             FROM customers c
+             JOIN customer_balances b ON b.customer_id = c.id
              WHERE (
                  strpos(lower(c.shop_name), lower($1)) > 0 OR
                  strpos(lower(coalesce(c.phone, '')), lower($1)) > 0 OR
@@ -42,12 +48,13 @@ router.get('/', async(req, res, next) => {
              LIMIT $3 OFFSET $4`,
             [search.trim(), filter, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
         );
-        res.json({
-            customers: result.rows.slice(0,PAGE_SIZE),
-            page, has_more: result.rows.length > PAGE_SIZE
-        });
 
-    } catch(error){
+        res.json({
+            customers: result.rows.slice(0, PAGE_SIZE),
+            page,
+            has_more: result.rows.length > PAGE_SIZE
+        });
+    } catch (error) {
         next(error);
     }
 });
@@ -245,4 +252,3 @@ router.get('/:id/history', async (req, res, next) => {
 });
 
 module.exports = router;
-

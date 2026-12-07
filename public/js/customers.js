@@ -47,7 +47,7 @@ window.RawahCustomers = (() => {
         if (amount < 0) {
             return { label: 'Advance: ' + money(-amount), style: 'credit' };
         }
-        return { label: 'Settled' + money(0), style: 'settled' };
+        return { label: 'Settled: ' + money(0), style: 'settled' };
     }
 
     function formFields(form) {
@@ -362,5 +362,4 @@ window.RawahCustomers = (() => {
     }
 
     return { init };
-
 })();
