@@ -83,6 +83,9 @@ async function initialize() {
         document.getElementById('dashboard-section').hidden = false;
         document.getElementById('business-panel').hidden = !Rawah.has('dashboard');
         document.getElementById('stock-panel').hidden = !Rawah.has('stock');
+        if (Rawah.has('stock')) {
+            await window.RawahStock.init();
+        }
     } else if (page.path === '/customers') {
         document.getElementById('customers-section').hidden = false;
         await window.RawahCustomers.init();

@@ -1,0 +1,125 @@
+#stock-panel select,
+#stock-panel textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.65rem 0.8rem;
+    background: var(--white);
+    border: 1px solid #b8c8bc;
+    border-radius: 10px;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+}
+
+#stock-panel textarea {
+    resize: vertical;
+}
+
+#stock-panel select:focus-visible,
+#stock-panel textarea:focus-visible {
+    outline: 3px solid var(--leaf);
+    outline-offset: 2px;
+}
+
+.stock-available {
+    color: var(--green);
+    font-size: 2rem;
+    font-weight: 750;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.stock-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+}
+
+.stock-metrics > div {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.65rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.stock-metrics span,
+.stock-metrics strong {
+    display: block;
+}
+
+.stock-metrics span {
+    color: var(--muted);
+    font-size: 0.85rem;
+}
+
+.stock-metrics strong {
+    font-size: 1.15rem;
+}
+
+.stock-detail {
+    border-top: 1px solid var(--border);
+    margin-top: 0.75rem;
+    padding: 0.5rem 0;
+}
+
+.stock-detail summary {
+    min-height: 48px;
+    padding: 0.65rem 0;
+    color: var(--green);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.stock-preview {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--green);
+    font-weight: 700;
+}
+
+.stock-preview.invalid {
+    color: var(--danger);
+}
+
+.stock-action {
+    margin-top: 0.75rem;
+}
+
+.stock-history-card {
+    padding: 0.75rem;
+    margin-top: 0.65rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.stock-history-card p {
+    margin: 0.25rem 0;
+}
+
+.stock-change {
+    font-weight: 700;
+    color: var(--green);
+}
+
+.stock-change.removal {
+    color: var(--danger);
+}
+
+.stock-pagination {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 0.35rem;
+    align-items: center;
+    margin-top: 1rem;
+    font-size: 0.85rem;
+}
+
+.stock-pagination button {
+    padding: 0.5rem 0.25rem;
+    font-size: 0.85rem;
+}
