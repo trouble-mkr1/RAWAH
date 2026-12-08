@@ -1,81 +1,87 @@
-# RAWAH Enterprises — Phase 3
+# RAWAH Enterprises — Phase 5
 
-Mobile-first business management system for one product: RAWAH Grape Juice, 200 ml.
+Mobile-first sales, production and accounts management for RAWAH Grape Juice (220 ml).
 
-The project implements the initial database schema, authentication, user permissions, mobile navigation, and customer management with opening balances and account history. Other business pages are still placeholders. No Excel records are imported. See `PHASE_3_GUIDE.md` in the Phase 3 ZIP for the incremental update and acceptance tests.
+Implemented: login and independent page permissions, customer accounts and
+opening balances, production and stock ledger, and Line Sales with Cash/UPI
+collections. Dashboard includes a read-only stock summary. Production & Stock
+is now a separate protected page. Expenses, final printable billing, financial
+Dashboard metrics, and monthly analysis are later phases.
 
-## Start here (Windows / VS Code)
+## Existing developers
 
-1. Keep your existing `.env`, `.git` and `package-lock.json`. Do not replace or delete them. Use the formatted files as references and apply the new or changed files in the Phase 3 guide. The ZIP intentionally does not contain `.env`, `.git`, `node_modules`, or real passwords.
-2. Confirm you are on your own branch (`dev` or `noob-developer`), not `main`. Run `npm install` if needed (the existing package dependencies are unchanged). Run `npm test`.
-3. In pgAdmin, expand Databases, right-click **rawah_enterprises** > Query Tool. Run `SELECT current_database();` and confirm the correct database. Open `database/schema.sql` in that Query Tool and execute the entire file once (F5). This is an initial schema, not a migration for an already populated database. Do not rerun it if the tables exist. If it errors, copy the exact error (not credentials); the transaction rolls back on failure.
-4. Add a secret to your existing `.env`. Generate it in PowerShell with:
-   ```powershell
-   node -e "console.log(require('node:crypto').randomBytes(48).toString('hex'))"
-   ```
-   Add `SESSION_SECRET=the_generated_value` on a new line. Keep the existing PostgreSQL connection settings. Do not send or commit this secret. Each developer uses a separate local `.env` and database.
-5. Run `npm run create-manager`. Enter your name, username, and a new password (minimum 8 characters, maximum 72 UTF-8 bytes). Confirm it by typing it again. Password input is intentionally hidden. This script is only for creating the first manager. If you already have one, do not rerun it.
-6. Run `npm start` and open http://localhost:3001. It redirects to login. Sign in with your manager credentials. In Menu > Manage Users, create test accounts and choose permissions. The Dashboard is a protected shell, not a finished business dashboard.
-7. Try the test matrix below. Do not enter actual business data yet. Do not deploy this development build publicly yet.
+Use your existing `dev` or `noob-developer` branch and sync from `main`.
+Keep `.env`, `.git`, `node_modules`, the existing database and all previous
+source files. Apply only the files in the Phase 5 ZIP. See `PHASE_5_GUIDE.md`
+in the ZIP for the exact changes, migration and phone acceptance tests.
 
-**Existing developers:** If your database, `.env`, manager account and server are already configured, do not repeat those initial setup steps. Continue with the Phase 3 incremental changes and tests.
+Do not run `database/schema.sql` again on an existing database. Execute
+`database/phase_5_delivery_migration.sql` on your local `rawah_enterprises`
+database before starting Phase 5. This adds a single request-deduplication
+table and does not modify existing production, customer or payment records.
 
-## Permission model
+```powershell
+npm test
+npm start
+```
 
-- Manager: full access including user management. Only the first manager can create or modify accounts; this is an intentional V1 decision.
-- Each other user: one or more of the eight independent permissions defined in `server/permissions.js`. No hard-coded delivery/production roles.
-- `dashboard` grants business summary; `stock` grants stock/production section of the same dashboard. Neither implies the other.
-- Navigation lists every page, including locked pages. Actual pages and APIs are server-protected. Page names are not permission checks; future routes must explicitly use the permission middleware.
-- Accounts can be deactivated; historical identity is preserved. Password reset/change UI is not included yet. Password hashes are never sent to the browser.
+## New local installations
 
-## Customer management
+1. Install the existing dependencies using `npm ci`.
+2. Create an empty PostgreSQL database named `rawah_enterprises`.
+3. In that database, run `database/schema.sql` exactly once, then run
+   `database/phase_5_delivery_migration.sql`.
+4. Create `.env` from `.env.example`, supplying your PostgreSQL credentials
+   and a strong random `SESSION_SECRET`. Keep `.env` private.
+5. Run `npm run create-manager` once and create the manager credentials
+   (minimum 8 characters, maximum 72 UTF-8 bytes).
+6. Run `npm test` and `npm start`.
+7. Open `http://localhost:3001` and sign in.
 
-- Customers are shops/accounts that purchase RAWAH Grape Juice.
-- Customer records include shop name, optional phone and address, and a default selling rate.
-- Each customer can have an opening balance with a backdated opening date.
-- A positive opening balance means the customer owes RAWAH. A negative opening balance represents customer advance credit.
-- Customer history includes opening balances, deliveries, payments and account adjustments.
-- Customer balances are calculated from ledger entries. Opening balances are not treated as sales or payments.
-- Customer records can be deactivated without deleting their historical records.
-- Customer creation and opening-balance recording are handled transactionally.
-- Customer mutations require the Customers permission and CSRF protection.
+For phone testing: use the PC and phone on the same trusted private Wi-Fi,
+run `ipconfig` and open `http://YOUR_IPV4:3001` on the phone. Keep APP_ORIGIN
+unset for local development. Use temporary test credentials on HTTP; do not
+expose the development server or its database to the internet.
 
-## Local acceptance tests
+## Permissions
 
-- `npm test`: permission, credential, mock HTTP integration and customer validation tests. These do not execute real SQL.
-- From manager account, visit all navigation entries; no access restricted pages should appear.
-- Create a test user with only `delivery`. Log out, log in as that user. Landing page should be `/delivery`. Attempt `/dashboard`, `/users`, `/analysis` and `/api/users` directly. Expect HTTP 403 / restricted page.
-- Create a second test user with only `stock`. Sign in. `/dashboard` should open with production/stock panel only, not business overview; `/analysis` should be blocked.
-- Create partner with all eight checkboxes; all business pages should open, Manage Users should be blocked.
-- As manager, change a test account's permissions and deactivate it. Its old session should no longer grant access. Confirm it cannot log in while inactive.
-- Test customer directory, search, filters, pagination and customer creation.
-- Test customer opening balances, including positive, negative and zero balances.
-- Open customer profiles and verify customer details, totals and ledger history.
-- Test customer edits, selling-rate changes and deactivation. Confirm historical records remain intact.
-- Verify that users without Customers permission cannot access the customer API.
-- Use your physical phone: connect phone and PC to the same trusted private Wi-Fi, run `ipconfig` in PowerShell, find the IPv4 address of the active Wi-Fi adapter, and open `http://YOUR_IPV4:3001` on the phone. Keep `npm start` running. Leave APP_ORIGIN unset during local development. If blocked, check Windows Firewall and allow Node/port 3001 only on the private network. Do not disable the firewall, forward the port on the router or expose the development server publicly. Local HTTP is unencrypted: use test credentials only. Test menu, forms and buttons for horizontal overflow.
-- Verify schema with `SELECT table_name FROM information_schema.tables WHERE table_schema='public' ORDER BY table_name;` and `SELECT * FROM current_stock;` (zero before entries). No default credentials or business data are seeded.
+The manager has every permission, including creating and changing users.
+Other accounts use the independent checkboxes in Manage Users.
 
-## API and file contract
+- `dashboard`: business overview and read-only stock summary.
+- `stock`: `/stock`, stock history, production and adjustments.
+- `delivery`: `/delivery`, limited customer lookup, available stock count,
+  recording deliveries and customer payments.
+- `customers`: customer creation, edits, opening balances and account history.
+- `production_cost`, `salary_expenses`, `billing`, `analysis`: independent
+  protected pages for later phases.
 
-| Route | Method | Access |
-|---|---|---|
-| `/api/auth/login` | POST | Public; JSON username/password |
-| `/api/auth/me` | GET | Signed in; identity, permissions, CSRF token, navigation |
-| `/api/auth/logout` | POST | Signed in, CSRF token |
-| `/api/users` | GET | Manager |
-| `/api/users` | POST | Manager; full_name, username, password, permissions; CSRF |
-| `/api/users/:id` | PATCH | Manager; permissions, is_active; CSRF |
-| `/api/customers` | GET | Customers permission; search, filter, page |
-| `/api/customers` | POST | Customers permission; create shop + optional opening balance; CSRF |
-| `/api/customers/:id` | GET | Customers permission; shop details and totals |
-| `/api/customers/:id` | PATCH | Customers permission; edit shop and active status; CSRF |
-| `/api/customers/:id/history` | GET | Customers permission; month and page |
+Delivery-only accounts cannot open Dashboard, Production & Stock, Customers
+or other pages. They cannot call stock mutations or the full customer API.
+Production-only accounts land on `/stock`. A Dashboard-only account sees the
+summary but cannot create or adjust stock. Manager and full-access partners
+can select another active delivery agent; partial-access users must use
+their own identity. Every write records the authenticated account.
 
-Authenticated mutation requests must send `X-CSRF-Token` from `/api/auth/me`. Frontend uses `Rawah.api()`. Never trust a user ID supplied by the browser as the recorder. Use `req.user.id`. For every future business API, use `requirePermission('key')` (or an explicit narrow authorization rule). The UI cannot provide security by itself.
+## Ledgers
 
-## Before production
+One delivery may contain sold bottles, samples and replacements. Only sold
+bottles are charged; all three quantities reduce saleable stock. A payment
+may be recorded with a delivery or independently, with no stock movement.
+The payment method is Cash or UPI. Current customer balances come from
+`customer_balances`; available bottles come from `current_stock`.
 
-Use a supported Node.js LTS version, HTTPS, a strong secret, secure session cookies, verified reverse-proxy configuration, a non-superuser database role, backups, manager recovery/password change workflow, deployment-specific rate limiting and real PostgreSQL/mobile tests. `NODE_ENV=production` requires `APP_ORIGIN` with HTTPS. Set `TRUST_PROXY=1` only when the actual hosting topology has exactly one trusted reverse proxy and that proxy sanitizes forwarded headers. Do not expose test accounts or the database publicly. The rate limiter is in memory and intended for one application instance.
+The stock transaction lock serializes production, adjustments and deliveries.
+The stock ledger checks every business day's closing balance, including
+backdated entries. Delivery/payment/request records commit together or roll
+back together. A repeated request ID with the same normalized data returns
+the original confirmation rather than creating another transaction.
 
-Next: Production & Stock, then Line Sales and Payments, then Expenses, Billing, Monthly Analysis, and Deployment.
+Do not manually change old stock or payment rows in SQL. Use reasoned stock
+adjustments where appropriate and preserve the account history. Final billing,
+financial corrections/returns, password recovery, backups and deployment
+hardening remain future tasks. Do not use this development build for live
+business accounts before local acceptance testing and deployment review.
+
+Automated tests use simulated PostgreSQL and DOM fixtures. They do not
+replace testing with a real PostgreSQL database and physical phones.

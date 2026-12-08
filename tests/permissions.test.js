@@ -29,9 +29,11 @@ test('delivery employee only opens delivery', () => {
     }
 });
 
-test('stock worker opens dashboard but not business overview', () => {
+test('stock worker opens stock page but not dashboard', () => {
     const worker = user(['stock']);
-    assert.ok(canOpen(worker, page('/dashboard')));
+    assert.equal(canOpen(worker, page('/dashboard')), false);
+    assert.ok(canOpen(worker, page('/stock')));
+    assert.equal(landingPage(worker), '/stock');
     assert.ok(hasPermission(worker, 'stock'));
     assert.equal(hasPermission(worker, 'dashboard'), false);
     assert.equal(canOpen(worker, page('/analysis')), false);

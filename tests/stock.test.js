@@ -220,6 +220,10 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
         assert.equal((await request('/summary')).status, 401);
         assert.equal((await request('/summary', 'delivery')).status, 403);
         assert.equal((await request('/summary', 'dashboard')).status, 403);
+        assert.equal((await request('/dashboard-summary', 'delivery')).status, 403);
+        assert.equal((await request('/dashboard-summary', 'stock')).status, 403);
+        assert.equal((await request('/production', 'dashboard', production)).status, 403);
+        assert.equal((await request('/adjustments', 'delivery', adjustment)).status, 403);
         assert.equal((await request('/history', 'customers')).status, 403);
         assert.equal((await request('/production', 'delivery', production)).status, 403);
         assert.equal((await request('/production', 'stock', production, false)).status, 403);
@@ -242,6 +246,7 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
         assert.equal((await request('/production', 'stock', production)).status, 201);
         assert.equal((await request('/adjustments', 'stock', adjustment)).status, 201);
         assert.equal((await request('/summary', 'stock')).data.available_bottles, '585');
+        assert.equal((await request('/dashboard-summary', 'dashboard')).data.available_bottles, '585');
         assert.ok(ledger.every(entry => entry.userId === '7'));
 
         // Current stock would remain positive, but Jan 1 would be negative.

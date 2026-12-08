@@ -171,6 +171,10 @@ test('HTTP authentication and page restrictions with simulated database', async 
         assert.deepEqual(me.user.permissions, ['delivery']);
         assert.equal((await get('/delivery', driverCookie)).status, 200);
         assert.equal((await get('/dashboard', driverCookie)).status, 403);
+        assert.equal((await get('/stock', driverCookie)).status, 403);
+        assert.equal((await get('/api/stock/dashboard-summary', driverCookie)).status, 403);
+        assert.equal((await post('/api/stock/production', {}, driverCookie, me.csrf)).status, 403);
+        assert.equal((await post('/api/stock/adjustments', {}, driverCookie, me.csrf)).status, 403);
         assert.equal((await get('/api/users', driverCookie)).status, 403);
         assert.equal((await post('/api/auth/logout', {}, driverCookie)).status, 403);
         assert.equal((await post('/api/auth/logout', {}, driverCookie, me.csrf)).status, 200);
@@ -180,8 +184,10 @@ test('HTTP authentication and page restrictions with simulated database', async 
             password: 'test-only-password'
         });
         const stockCookie = stockLogin.headers.get('set-cookie').split(';')[0];
-        assert.equal((await stockLogin.json()).redirect, '/dashboard');
-        assert.equal((await get('/dashboard', stockCookie)).status, 200);
+        assert.equal((await stockLogin.json()).redirect, '/stock');
+        assert.equal((await get('/stock', stockCookie)).status, 200);
+        assert.equal((await get('/dashboard', stockCookie)).status, 403);
+        assert.equal((await get('/api/delivery/options', stockCookie)).status, 403);
         assert.equal((await get('/analysis', stockCookie)).status, 403);
         const managerLogin = await post('/api/auth/login', {
             username: 'manager',
@@ -213,7 +219,8 @@ test('HTTP authentication and page restrictions with simulated database', async 
         });
         assert.equal(workerLogin.status, 200);
         const workerCookie = workerLogin.headers.get('set-cookie').split(';')[0];
-        assert.equal((await get('/dashboard', workerCookie)).status, 200);
+        assert.equal((await get('/stock', workerCookie)).status, 200);
+        assert.equal((await get('/dashboard', workerCookie)).status, 403);
         const patch = await post('/api/users/' + account.id, {
             permissions: ['delivery'],
             is_active: false
