@@ -62,6 +62,7 @@ function configure() {
     app.use('/api/auth', require('./routes/auth'));
     app.use('/api/users', require('./routes/users'));
     app.use('/api/customers', require('./routes/customers'));
+    app.use('/api/stock', require('./routes/stock'));
     app.get('/', (req, res) => res.redirect(req.user ? landingPage(req.user) : '/login'));
     app.get('/login', (req, res) => {
         if (req.user) {

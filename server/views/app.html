@@ -7,9 +7,12 @@
         <title>RAWAH Enterprises</title>
         <link rel="stylesheet" href="/css/style.css">
         <link rel="stylesheet" href="/css/customers.css">
+        <link rel="stylesheet" href="/css/stock.css">
+
         <script src="/js/app.js" defer></script>
         <script src="/js/customers.js" defer></script>
         <script src="/js/users.js" defer></script>
+        <script src="/js/stock.js" defer></script>
     </head>
     <body>
         <header class="topbar">
@@ -33,7 +36,91 @@
                 <div class="panel" id="stock-panel" hidden>
                     <p class="eyebrow">GRAPE JUICE · 220 ML</p>
                     <h2>Production & stock</h2>
-                    <p class="muted">Stock entries and history will be connected in the production phase.</p>
+                    <p class="muted">Available saleable stock</p>
+                    <p id="stock-available" class="stock-available">Loading...</p>
+                    <p id="stock-month-label" class="muted"></p>
+                    <div class="stock-metrics">
+                        <div><span>Produced</span><strong id="stock-produced">—</strong></div>
+                        <div><span>Production rejects</span><strong id="stock-rejected">—</strong></div>
+                        <div><span>Saleable production</span><strong id="stock-saleable">—</strong></div>
+                        <div><span>Bottles sold</span><strong id="stock-sold">—</strong></div>
+                        <div><span>Free samples</span><strong id="stock-samples">—</strong></div>
+                        <div><span>Replacements</span><strong id="stock-replacements">—</strong></div>
+                        <div><span>Storage / transit damage</span><strong id="stock-damaged">—</strong></div>
+                    </div>
+                    <p id="stock-message" class="message" role="status" hidden></p>
+                    <p id="stock-opening-note" class="muted"></p>
+
+                    <details class="stock-detail" id="stock-production-panel">
+                        <summary>+ Add production</summary>
+                        <form id="stock-production-form">
+                            <label for="production-date">Production date</label>
+                            <input id="production-date" name="production_date" type="date" required>
+
+                            <label for="produced-qty">Total bottles produced</label>
+                            <input id="produced-qty" name="produced_qty" type="number"
+                                inputmode="numeric" min="1" max="2147483647" step="1" required>
+
+                            <label for="rejected-qty">Rejected bottles</label>
+                            <input id="rejected-qty" name="rejected_qty" type="number"
+                                inputmode="numeric" min="0" max="2147483647" step="1" value="0" required>
+
+                            <p class="stock-preview" id="production-preview" role="status">Saleable bottles: 0</p>
+                            <label for="production-remarks">Remarks (optional)</label>
+                            <textarea id="production-remarks" name="remarks" rows="2" maxlength="500"></textarea>
+                            <button type="submit" class="primary stock-action">Save production</button>
+                            <p id="production-message" class="message" role="status" hidden></p>
+                        </form>
+                    </details>
+
+                    <details class="stock-detail" id="stock-adjustment-panel">
+                        <summary>Adjust stock / opening stock</summary>
+                        <form id="stock-adjustment-form">
+                            <label for="adjustment-date">Adjustment date</label>
+                            <input id="adjustment-date" name="adjustment_date" type="date" required>
+
+                            <label for="adjustment-kind">Type</label>
+                            <select id="adjustment-kind" name="kind">
+                                <option value="correction">Stock correction</option>
+                                <option value="damage">Damage / spoilage</option>
+                                <option id="stock-opening-option" value="opening">Opening stock</option>
+                            </select>
+                            <p class="muted" id="adjustment-hint"></p>
+
+                            <label for="adjustment-direction">Stock movement</label>
+                            <select id="adjustment-direction" name="direction">
+                                <option value="add">Add bottles</option>
+                                <option value="remove">Remove bottles</option>
+                            </select>
+
+                            <label for="adjustment-qty">Number of bottles</label>
+                            <input id="adjustment-qty" name="quantity" type="number"
+                                inputmode="numeric" min="1" max="2147483647" step="1" required>
+
+                            <label for="adjustment-reason">Reason</label>
+                            <textarea id="adjustment-reason" name="reason" rows="2" maxlength="500" required></textarea>
+                            <button type="submit" class="primary stock-action">Save adjustment</button>
+                            <p id="adjustment-message" class="message" role="status" hidden></p>
+                        </form>
+                    </details>
+
+                    <details class="stock-detail" id="stock-history-panel">
+                        <summary>Stock history</summary>
+                        <form id="stock-history-form">
+                            <label for="stock-history-month">Month (clear for all dates)</label>
+                            <input id="stock-history-month" type="month" name="month">
+                            <button type="submit" class="secondary stock-action">Apply filter</button>
+                            <button type="button" id="stock-all-dates" class="secondary stock-action">All dates</button>
+                        </form>
+                        <p class="muted stock-action">Balances are calculated by business date, with additions before removals on the same date.</p>
+                        <p id="stock-history-message" class="message" role="status" hidden></p>
+                        <div id="stock-history-list"></div>
+                        <div class="stock-pagination" id="stock-history-pages" hidden>
+                            <button type="button" id="stock-previous" class="secondary">Previous</button>
+                            <span id="stock-page-number"></span>
+                            <button type="button" id="stock-next" class="secondary">Next</button>
+                        </div>
+                    </details>
                 </div>
             </section>
 
