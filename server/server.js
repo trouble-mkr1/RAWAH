@@ -63,6 +63,7 @@ function configure() {
     app.use('/api/users', require('./routes/users'));
     app.use('/api/customers', require('./routes/customers'));
     app.use('/api/stock', require('./routes/stock'));
+    app.use('/api/delivery', require('./routes/delivery_backend'));
     app.get('/', (req, res) => res.redirect(req.user ? landingPage(req.user) : '/login'));
     app.get('/login', (req, res) => {
         if (req.user) {
@@ -106,6 +107,7 @@ async function startServer() {
         configure();
         await pool.query('SELECT 1 FROM users LIMIT 1');
         await pool.query('SELECT 1 FROM user_sessions LIMIT 1');
+        await pool.query('SELECT 1 FROM delivery_requests LIMIT 1');
         console.log('PostgreSQL connected successfully');
         app.listen(PORT, () => console.log('Server running at http://localhost:' + PORT));
     } catch (error) {

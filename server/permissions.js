@@ -2,7 +2,7 @@
 const PERMISSIONS = Object.freeze([
     {
         key: 'dashboard',
-        label: 'Dashboard — business overview'
+        label: 'Dashboard — business and Stock Summary'
     },
     {
         key: 'stock',
@@ -38,8 +38,14 @@ const PAGES = Object.freeze([
     {
         path: '/dashboard',
         label: 'Dashboard',
-        any: ['dashboard', 'stock']
+        any: ['dashboard']
     },
+    {
+        path: '/stock',
+        label: 'Production & Stock',
+        any: ['stock']
+    },
+
     {
         path: '/delivery',
         label: 'Line Sales',
@@ -78,7 +84,9 @@ const PAGES = Object.freeze([
 ]);
 
 function hasPermission(user, key) {
-    return Boolean(user && KEYS.includes(key) && (user.is_manager || user.permissions.includes(key)));
+    return Boolean(user && KEYS.includes(key) && (user.is_manager ||
+         (Array.isArray(user.permissions) && user.permissions.includes(key)))
+        );
 }
 
 function canOpen(user, page) {

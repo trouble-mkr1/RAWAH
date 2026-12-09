@@ -45,7 +45,7 @@ function requirePermission(key) {
             return res.status(401).json({ error: 'Please log in.' });
         }
         if (!hasPermission(req.user, key)) {
-            return res.status(403).json({ error: 'Permission denied, Your Access Been Denied.' });
+            return res.status(403).json({ error: 'Access restricted. Your account does not have this permission.' });
         }
         next();
     };
