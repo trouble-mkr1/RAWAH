@@ -1,4 +1,5 @@
-// production and stocks will stay inside the dashboard
+// production and stocks will no more stay inside the dashboard.
+// seperate page now
 window.RawahStock = (() => {
     let page = 1;
     let requestNumber = 0;
@@ -29,7 +30,7 @@ window.RawahStock = (() => {
         preview.className = 'stock-preview' + (valid ? '' : ' invalid');
         preview.textContent = valid
             ? 'Saleable bottles: ' + formatQty(produced - rejected)
-            : 'Enter vakid quantities. Rejects cannot exceed production';
+            : 'Enter valid quantities. Rejects cannot exceed production';
     }
 
     function updateAdjustmentKind() {

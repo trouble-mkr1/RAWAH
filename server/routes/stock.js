@@ -8,9 +8,7 @@ const { StockError, withStockTransaction } = require('../stock-service');
 const router = express.Router();
 const PAGE_SIZE = 20;
 
-router.use(requirePermission('stock'));
-
-router.get('/summary', async (req, res, next) => {
+async function stockSummary(req, res, next) {
     const today = businessToday();
     const monthStart = today.slice(0, 7) + '-01';
 
@@ -49,7 +47,14 @@ router.get('/summary', async (req, res, next) => {
     } catch (error) {
         next(error);
     }
-});
+}
+
+// dashboard will only show summary, and will not alow editing stock.
+router.get('/dashboard-summary', requirePermission('dashboard'), stockSummary);
+
+// every remaining stock endpoint will require the independant stock permission
+router.use(requirePermission('stock'));
+router.get('/summary', stockSummary);
 
 router.post('/production', requireCsrf, async (req, res, next) => {
     const fields = productionFields(req.body, businessToday());

@@ -19,7 +19,9 @@ window.Rawah = {
         }
         const data = await response.json();
         if (!response.ok) {
-            throw new Error(data.error || 'Request failed');
+            const error = new Error(data.error || 'Request failed');
+            error.status = response.status;
+            throw error;
         }
         return data;
     },
@@ -82,10 +84,14 @@ async function initialize() {
     if (page.path === '/dashboard') {
         document.getElementById('dashboard-section').hidden = false;
         document.getElementById('business-panel').hidden = !Rawah.has('dashboard');
-        document.getElementById('stock-panel').hidden = !Rawah.has('stock');
-        if (Rawah.has('stock')) {
-            await window.RawahStock.init();
-        }
+        await window.RawahDashboardStock.init();
+    } else if (page.path === '/stock') {
+        document.getElementById('stock-section').hidden = false;
+        document.getElementById('stock-panel').hidden = false;
+        await window.RawahStock.init();
+    } else if (page.path === '/delivery') {
+        document.getElementById('delivery-section').hidden = false;
+        await window.RawahDelivery.init();
     } else if (page.path === '/customers') {
         document.getElementById('customers-section').hidden = false;
         await window.RawahCustomers.init();

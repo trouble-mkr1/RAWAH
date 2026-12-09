@@ -1,0 +1,106 @@
+#delivery-section select {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.65rem 0.8rem;
+    background: var(--white);
+    color: var(--ink);
+    border: 1px solid #b8c8bc;
+    border-radius: 10px;
+    font: inherit;
+    font-size: 16px;
+}
+
+#delivery-section select:focus-visible {
+    outline: 3px solid var(--leaf);
+    outline-offset: 2px;
+}
+
+.delivery-spaced {
+    margin-top: 0.75rem;
+}
+
+.delivery-counter {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr) 48px;
+    gap: 0.5rem;
+    align-items: center;
+}
+
+.delivery-counter input {
+    min-width: 0;
+    text-align: center;
+}
+
+.delivery-counter button {
+    min-width: 0;
+    padding: 0.4rem;
+    font-size: 1.35rem;
+}
+
+.delivery-method-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+}
+
+#delivery-section .delivery-method-choice {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 48px;
+    cursor: pointer;
+}
+
+#delivery-section input[type="radio"] {
+    width: 20px;
+    height: 20px;
+    min-height: 0;
+    padding: 0;
+    accent-color: var(--green);
+}
+
+.delivery-totals {
+    margin-top: 1rem;
+    padding: 0.7rem;
+    border-radius: 10px;
+    background: var(--bg);
+}
+
+.delivery-totals > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.4rem 0;
+    overflow-wrap: anywhere;
+}
+
+.delivery-totals span {
+    color: var(--muted);
+    flex: 1;
+    min-width: 0;
+}
+
+.delivery-totals strong {
+    min-width: 0;
+    max-width: 55%;
+    text-align: right;
+}
+
+.delivery-totals > div:last-child {
+    border-top: 1px solid var(--border);
+    padding-top: 0.7rem;
+}
+
+.delivery-invalid {
+    color: var(--danger);
+}
+
+#delivery-result-details p {
+    margin: 0.35rem 0;
+}
