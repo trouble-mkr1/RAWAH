@@ -22,6 +22,9 @@ function makeNode(hidden = false) {
             this.listeners[name] = callback;
         },
         setAttribute() {},
+        querySelector() {
+            return makeNode();
+        },
         append(...children) {
             this.children.push(...children);
         },
@@ -84,7 +87,10 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                     permissions: [{ key: 'customers', label: 'Customers' }],
                     pages: [{ path: pagePath, label: 'Test page', allowed: true }]
                 };
-            } else if (url === '/api/stock/summary' ||
+            } else if (url === '/api/stock/products') {
+                data = { products: [{ product_id: '1', name: 'Grape Juice', bottle_ml: 220 },
+                    { product_id: '2', name: 'Watermelon Juice', bottle_ml: 220 }] };
+            } else if (url.startsWith('/api/stock/summary?') ||
                 url === '/api/stock/dashboard-summary') {
                 data = {
                     available_bottles: '585',
@@ -98,6 +104,9 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                     today: '2026-12-07',
                     month: '2026-12'
                 };
+                if (url === '/api/stock/dashboard-summary') {
+                    data.products = [{ ...data, product_id: '1', name: 'Grape Juice', bottle_ml: 220 }];
+                }
             } else if (url.startsWith('/api/stock/history?')) {
                 data = {
                     entries: [{
@@ -115,7 +124,8 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
             } else if (url === '/api/delivery/options') {
                 data = {
                     today: '2026-12-07',
-                    available_bottles: '585',
+                    products: [{ product_id: '1', name: 'Grape Juice', bottle_ml: 220, available_bottles: '585' },
+                        { product_id: '2', name: 'Watermelon Juice', bottle_ml: 220, available_bottles: '20' }],
                     can_assign: permissions === null,
                     agents: [{ id: '7', full_name: 'Test User' }]
                 };
@@ -127,6 +137,7 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                         phone: '12345',
                         address: 'Mangalore',
                         default_rate: '15.00',
+                        rates: { '1': '15.00', '2': '12.00' },
                         is_active: true,
                         balance: '100.00'
                     }],
@@ -144,15 +155,26 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                     shop_name: 'Test Shop',
                     entry_date: '2026-12-07',
                     agent_name: 'Test User',
-                    sold_qty: 30,
-                    sample_qty: 2,
-                    replacement_qty: 3,
+                    items: [{ name: 'Grape Juice', bottle_ml: 220, sold_qty: 30, sample_qty: 2, replacement_qty: 3 }],
                     sale_amount: '450.00',
                     payment_amount: '300.00',
                     payment_method: 'upi',
                     balance: '250.00',
                     available_bottles: '550',
                     replayed: loseFirstSave
+                };
+            } else if (url === '/api/product-catalog') {
+                data = {
+                    products: [{
+                        id: '1',
+                        name: 'Grape Juice',
+                        bottle_ml: 220,
+                        legacy_grape: true,
+                        materials: [
+                            { id: '1', name: 'Grapes', is_active: true, is_extra: false },
+                            { id: '2', name: 'Extra', is_active: true, is_extra: true }
+                        ]
+                    }]
                 };
             } else if (url === '/api/users') {
                 data = [];
@@ -164,6 +186,7 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                         phone: '12345',
                         address: 'Mangalore',
                         default_rate: '15.00',
+                        rates: { '1': '15.00', '2': '12.00' },
                         is_active: true,
                         balance: '100.00'
                     }],
@@ -217,7 +240,7 @@ test('stock-only page loads production without exposing the dashboard', async ()
     assert.ok(nodes.get('stock-history-list').children[0].children.some(
         node => node.textContent === 'Recorded by: Factory Worker'
     ));
-    assert.ok(requests.includes('/api/stock/summary'));
+    assert.ok(requests.includes('/api/stock/summary?product_id=1'));
     assert.ok(requests.some(url => url.startsWith('/api/stock/history?')));
 });
 
@@ -226,10 +249,10 @@ test('business-only dashboard shows summary, not stock controls', async () => {
     assert.equal(nodes.get('stock-panel').hidden, true);
     assert.equal(nodes.get('stock-section').hidden, true);
     assert.equal(nodes.get('business-panel').hidden, false);
-    assert.equal(nodes.get('dashboard-stock-available').textContent, '585 bottles');
+    assert.equal(nodes.get('dashboard-product-stocks').children[0].children[1].textContent, '585 bottles');
     assert.equal(nodes.get('dashboard-stock-link').hidden, true);
     assert.ok(requests.includes('/api/stock/dashboard-summary'));
-    assert.ok(!requests.includes('/api/stock/summary'));
+    assert.ok(!requests.includes('/api/stock/summary?product_id=1'));
     assert.ok(!requests.some(url => url.startsWith('/api/stock/history?')));
 });
 
@@ -253,18 +276,25 @@ test('delivery page computes a sale, locks the agent and retries the same entry'
     nodes.get('delivery-shop-list').children[0].listeners.click();
     assert.equal(nodes.get('delivery-entry').hidden, false);
     assert.equal(nodes.get('delivery-date').value, '2026-12-07');
-    assert.equal(nodes.get('delivery-rate').value, '15.00');
-    nodes.get('delivery-sold').value = '29';
-    nodes.get('sold-plus').listeners.click();
-    nodes.get('delivery-samples').value = '2';
-    nodes.get('delivery-replacements').value = '3';
+    assert.equal(nodes.get('delivery-product-cards').children.length, 0);
+    nodes.get('delivery-add-product').listeners.click();
+    const card = nodes.get('delivery-product-cards').children[0];
+    const select = card.children[1];
+    select.value = '1';
+    select.listeners.change();
+    assert.equal(card.children[3].value, '15.00');
+    const sold = card.children[4].children[1];
+    sold.children[1].value = '29';
+    sold.children[2].listeners.click();
+    card.children[5].children[1].children[1].value = '2';
+    card.children[6].children[1].children[1].value = '3';
     nodes.get('delivery-paid').value = '300';
     nodes.get('delivery-upi').checked = true;
     nodes.get('delivery-paid').listeners.input();
     assert.equal(nodes.get('delivery-total-qty').textContent, '35');
     assert.equal(nodes.get('delivery-sale-amount').textContent, '₹450.00');
     assert.equal(nodes.get('delivery-balance-after').textContent, 'Pending: ₹250.00');
-    assert.equal(nodes.get('delivery-stock-after').textContent, '550');
+    assert.equal(nodes.get('delivery-product-summary').children[0].children[1].textContent, '585 stock · 35 out · 550 left');
     await nodes.get('delivery-form').listeners.submit({ preventDefault() {} });
     assert.equal(nodes.get('delivery-pending-panel').hidden, false);
     assert.equal(storage.size, 1);
@@ -273,6 +303,7 @@ test('delivery page computes a sale, locks the agent and retries the same entry'
     assert.equal(savedBodies.length, 2);
     assert.deepEqual(savedBodies[0], savedBodies[1]);
     assert.equal(savedBodies[0].agent_id, '7');
+    assert.equal(savedBodies[0].items[0].product_id, '1');
     assert.equal(savedBodies[0].payment_method, 'upi');
     assert.equal(storage.size, 0);
     assert.equal(nodes.get('delivery-pending-panel').hidden, true);
@@ -280,4 +311,45 @@ test('delivery page computes a sale, locks the agent and retries the same entry'
     assert.ok(nodes.get('delivery-result-details').children.some(
         item => item.textContent === 'Delivery #12'
     ));
+});
+
+test('floating menu opens and closes without changing the page', async () => {
+    const { nodes } = await openPage('/dashboard');
+    const menu = nodes.get('navigation');
+    const backdrop = nodes.get('menu-backdrop');
+    assert.equal(menu.hidden, true);
+    assert.equal(backdrop.hidden, true);
+    nodes.get('menu-toggle').listeners.click();
+    assert.equal(menu.hidden, false);
+    assert.equal(backdrop.hidden, false);
+    backdrop.listeners.click();
+    assert.equal(menu.hidden, true);
+    assert.equal(backdrop.hidden, true);
+    assert.equal(nodes.get('dashboard-section').hidden, false);
+});
+
+test('production cost opens the product catalog and displays materials', async () => {
+    const { nodes, requests } = await openPage('/production-cost', ['production_cost']);
+    assert.equal(nodes.get('product-catalog-section').hidden, false);
+    assert.ok(requests.includes('/api/product-catalog'));
+    const card = nodes.get('product-cards').children[0];
+    assert.equal(card.children[0].textContent, 'Grape Juice');
+    assert.equal(card.children[1].textContent, '220 ml · Existing product');
+    assert.ok(card.children[2].children.some(
+        item => item.children?.[0]?.textContent === 'Grapes'
+    ));
+});
+
+
+test('payment-only visit starts with no products and submits an empty item array', async () => {
+    const { nodes, savedBodies } = await openPage('/delivery', ['delivery']);
+    nodes.get('delivery-shop-list').children[0].listeners.click();
+    assert.equal(nodes.get('delivery-product-cards').children.length, 0);
+    nodes.get('delivery-paid').value = '50';
+    nodes.get('delivery-paid').listeners.input();
+    assert.equal(nodes.get('delivery-sale-amount').textContent, '₹0.00');
+    assert.equal(nodes.get('delivery-balance-after').textContent, 'Pending: ₹50.00');
+    await nodes.get('delivery-form').listeners.submit({ preventDefault() {} });
+    assert.deepEqual(savedBodies[0].items, []);
+    assert.equal(savedBodies[0].payment_amount, '50');
 });

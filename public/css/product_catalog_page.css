@@ -1,0 +1,52 @@
+.catalog-summary {
+    min-height: 44px;
+    padding: .65rem 0;
+    font-weight: 650;
+    color: var(--green);
+    cursor: pointer;
+}
+
+#create-product textarea {
+    display: block;
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .75rem;
+    font: inherit;
+    font-size: 16px;
+    resize: vertical;
+    color: var(--ink);
+}
+
+#create-product .primary {
+    margin-top: .6rem;
+}
+
+.catalog-material {
+    border-top: 1px solid var(--border);
+    padding: .65rem 0;
+}
+
+.catalog-material-name {
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+.catalog-material-status {
+    display: block;
+    font-size: .85rem;
+    color: var(--muted);
+    margin: .25rem 0;
+}
+
+.catalog-material-form .secondary,
+.catalog-add-material .secondary {
+    margin-top: .5rem;
+}
+
+.catalog-add-material {
+    border-top: 1px solid var(--border);
+    margin-top: .75rem;
+    padding-top: .75rem;
+}

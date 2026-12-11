@@ -29,28 +29,23 @@ async function withStockTransaction(work){
 }
 
 async function validateStockLedger(client) {
-    const opening = await client.query(`
-        SELECT to_char(adjustment_date, 'YYYY-MM-DD') AS opening_date
-        FROM stock_adjustments WHERE kind = 'opening'`);
-    if(opening.rowCount) {
-        const earlier = await client.query(
-            `SELECT 1 FROM stock_ledger WHERE entry_date < $1::date
-            LIMIT 1`,
-            [opening.rows[0].opening_date]
-        );
-        if(earlier.rowCount) {
-            throw new StockError ('Stock records cannot precede Opening Stock date!!!');
-        }
+    const earlier = await client.query(`
+        SELECT 1 FROM stock_ledger l
+        JOIN stock_adjustments a ON a.product_id = l.product_id
+        WHERE a.kind = 'opening' AND l.entry_date < a.adjustment_date
+        LIMIT 1`);
+    if (earlier.rowCount) {
+        throw new StockError('Stock records cannot precede the product opening stock date.');
     }
-    
+
     // Check every day's closing balance, not just today's stock.
     // This protects backdated entries from making past stock negative.
     const negative = await client.query(
         `WITH daily AS (
-        SELECT entry_date, sum(quantity_change) AS change
-        FROM stock_ledger GROUP BY entry_date),
+        SELECT product_id, entry_date, sum(quantity_change) AS change
+        FROM stock_ledger GROUP BY product_id, entry_date),
         balances AS (
-        SELECT entry_date, sum(change) OVER (ORDER BY entry_date) AS balance
+        SELECT entry_date, sum(change) OVER (PARTITION BY product_id ORDER BY entry_date) AS balance
         FROM daily )
         SELECT to_char(entry_date, 'YYYY-MM-DD') AS entry_date FROM balances
         WHERE balance < 0
@@ -70,4 +65,3 @@ module.exports = {
     withStockTransaction,
     validateStockLedger
 };
-

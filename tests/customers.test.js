@@ -31,13 +31,14 @@ test('customer money is normalized without floating point rounding', () => {
     }
 });
 
-test('customer fields require a valid name and positive rate', () => {
+test('customer fields require a valid name and positive rate when supplied', () => {
     assert.deepEqual(customerFields(shop), {
         name: 'Test Shop',
         phone: null,
         address: 'Mangalore',
         rate: '15.50'
     });
+    assert.equal(customerFields({ ...shop, default_rate: '' }).rate, null);
     for (const fields of [
         { shop_name: '  ' },
         { default_rate: '0' },

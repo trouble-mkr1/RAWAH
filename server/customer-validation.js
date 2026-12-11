@@ -47,9 +47,12 @@ function customerFields(body) {
     const name = typeof body?.shop_name === 'string' ? body.shop_name.trim() : '';
     const phone = typeof body?.phone === 'string'? body.phone.trim(): '';
     const address = typeof body?.address === 'string' ?body.address.trim(): '';
-    const rate = moneyValue(body?.default_rate);
+    const rawRate = body?.default_rate;
+    const noRate = rawRate === null || rawRate === undefined ||
+        (typeof rawRate === 'string' && rawRate.trim() === '');
+    const rate = noRate ? null : moneyValue(rawRate);
     if (!name || name.length > 150 || phone.length > 40 ||
-        address.length > 500 || !rate || rate === '0.00' ||
+        address.length > 500 || (!noRate && (!rate || rate === '0.00')) ||
         (body?.phone != null && typeof body.phone !== 'string') ||
         (body?.address != null && typeof body.address !== 'string')) {
         return null;

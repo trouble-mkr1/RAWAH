@@ -123,3 +123,18 @@
     padding: 0.5rem 0.25rem;
     font-size: 0.85rem;
 }
+
+#stock-product {
+    width: 100%;
+    min-height: 48px;
+    font: inherit;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .6rem;
+    margin-bottom: 1rem;
+}
+
+.dashboard-product-card {
+    border-top: 1px solid var(--border);
+    padding: 1rem 0;
+}

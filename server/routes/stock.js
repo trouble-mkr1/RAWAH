@@ -1,7 +1,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requirePermission, requireCsrf } = require('../middleware/auth');
-const { businessToday, validMonth, pageNumber } = require('../customer-validation');
+const { businessToday, validMonth, pageNumber, validId } = require('../customer-validation');
 const { productionFields, adjustmentFields } = require('../stock-validation');
 const { StockError, withStockTransaction } = require('../stock-service');
 
@@ -11,54 +11,78 @@ const PAGE_SIZE = 20;
 async function stockSummary(req, res, next) {
     const today = businessToday();
     const monthStart = today.slice(0, 7) + '-01';
+    const productId = req.query.product_id;
+    const dashboard = req.path === '/dashboard-summary';
+    if (!dashboard && !validId(productId)) {
+        return res.status(400).json({ error: 'Select a product.' });
+    }
 
     try {
         const result = await pool.query(
-            `SELECT available_bottles,
+            `SELECT s.product_id, s.name, s.bottle_ml, s.available_bottles,
                 (SELECT coalesce(sum(produced_qty), 0)
                  FROM production_batches
-                 WHERE production_date BETWEEN $1::date AND $2::date)
+                 WHERE product_id = s.product_id AND production_date BETWEEN $1::date AND $2::date)
                     AS produced,
                 (SELECT coalesce(sum(rejected_qty), 0)
                  FROM production_batches
-                 WHERE production_date BETWEEN $1::date AND $2::date)
+                 WHERE product_id = s.product_id AND production_date BETWEEN $1::date AND $2::date)
                     AS rejected,
                 (SELECT coalesce(sum(sold_qty), 0)
                  FROM deliveries
-                 WHERE delivery_date BETWEEN $1::date AND $2::date) AS sold,
+                 WHERE product_id = s.product_id AND delivery_date BETWEEN $1::date AND $2::date) AS sold,
                 (SELECT coalesce(sum(sample_qty), 0)
                  FROM deliveries
-                 WHERE delivery_date BETWEEN $1::date AND $2::date) AS samples,
+                 WHERE product_id = s.product_id AND delivery_date BETWEEN $1::date AND $2::date) AS samples,
                 (SELECT coalesce(sum(replacement_qty), 0)
                  FROM deliveries
-                 WHERE delivery_date BETWEEN $1::date AND $2::date)
+                 WHERE product_id = s.product_id AND delivery_date BETWEEN $1::date AND $2::date)
                     AS replacements,
                 (SELECT coalesce(-sum(quantity_change), 0)
                  FROM stock_adjustments
-                 WHERE kind = 'damage'
+                 WHERE product_id = s.product_id AND kind = 'damage'
                    AND adjustment_date BETWEEN $1::date AND $2::date) AS damaged,
-                EXISTS (SELECT 1 FROM stock_adjustments WHERE kind = 'opening')
+                EXISTS (SELECT 1 FROM stock_adjustments WHERE product_id = s.product_id AND kind = 'opening')
                     AS has_opening
-             FROM current_stock`,
-            [monthStart, today]
+             FROM product_current_stock s
+             WHERE ($3::bigint IS NULL OR s.product_id = $3)
+             ORDER BY s.legacy_grape DESC, s.name, s.product_id`,
+            [monthStart, today, dashboard ? null : productId]
         );
 
-        res.json({ ...result.rows[0], today, month: today.slice(0, 7) });
+        if (!dashboard && !result.rowCount) {
+            return res.status(404).json({ error: 'Product not found.' });
+        }
+        res.json({
+            ...(dashboard ? { products: result.rows } : result.rows[0]),
+            today,
+            month: today.slice(0, 7)
+        });
     } catch (error) {
         next(error);
     }
 }
 
-// dashboard will only show summary, and will not alow editing stock.
+// Dashboard users can read the summary but cannot edit stock.
 router.get('/dashboard-summary', requirePermission('dashboard'), stockSummary);
 
-// every remaining stock endpoint will require the independant stock permission
+// Every remaining stock endpoint requires the independent stock permission.
 router.use(requirePermission('stock'));
 router.get('/summary', stockSummary);
+router.get('/products', async (req, res, next) => {
+    try {
+        const result = await pool.query(
+            'SELECT * FROM product_current_stock ORDER BY legacy_grape DESC, name, product_id'
+        );
+        res.json({ products: result.rows });
+    } catch (error) {
+        next(error);
+    }
+});
 
 router.post('/production', requireCsrf, async (req, res, next) => {
     const fields = productionFields(req.body, businessToday());
-    if (!fields) {
+    if (!fields || !validId(req.body?.product_id)) {
         return res.status(400).json({ error: 'Enter valid production quantities and date.' });
     }
 
@@ -66,19 +90,22 @@ router.post('/production', requireCsrf, async (req, res, next) => {
         const id = await withStockTransaction(async client => {
             const result = await client.query(
                 `INSERT INTO production_batches
-                    (production_date, produced_qty, rejected_qty, recorded_by, remarks)
-                 VALUES ($1, $2, $3, $4, $5)
+                    (production_date, produced_qty, rejected_qty, recorded_by, remarks, product_id)
+                 VALUES ($1, $2, $3, $4, $5, $6)
                  RETURNING id`,
                 [fields.date, 
                  fields.produced, 
                  fields.rejected, 
                  req.user.id, 
-                 fields.remarks]
+                 fields.remarks, req.body.product_id]
             );
             return result.rows[0].id;
         });
         res.status(201).json({ id });
     } catch (error) {
+        if (error.code === '23503') {
+            return res.status(400).json({ error: 'Product not found.' });
+        }
         if (error instanceof StockError) {
             return res.status(409).json({ error: error.message });
         }
@@ -88,7 +115,7 @@ router.post('/production', requireCsrf, async (req, res, next) => {
 
 router.post('/adjustments', requireCsrf, async (req, res, next) => {
     const fields = adjustmentFields(req.body, businessToday());
-    if (!fields) {
+    if (!fields || !validId(req.body?.product_id)) {
         return res.status(400).json({ error: 'Enter a valid adjustment, quantity, date and reason.' });
     }
 
@@ -96,15 +123,18 @@ router.post('/adjustments', requireCsrf, async (req, res, next) => {
         const id = await withStockTransaction(async client => {
             const result = await client.query(
                 `INSERT INTO stock_adjustments
-                    (adjustment_date, kind, quantity_change, reason, recorded_by)
-                 VALUES ($1, $2, $3, $4, $5)
+                    (adjustment_date, kind, quantity_change, reason, recorded_by, product_id)
+                 VALUES ($1, $2, $3, $4, $5, $6)
                  RETURNING id`,
-                [fields.date, fields.kind, fields.change, fields.reason, req.user.id]
+                [fields.date, fields.kind, fields.change, fields.reason, req.user.id, req.body.product_id]
             );
             return result.rows[0].id;
         });
         res.status(201).json({ id });
     } catch (error) {
+        if (error.code === '23503') {
+            return res.status(400).json({ error: 'Product not found.' });
+        }
         if (error instanceof StockError) {
             return res.status(409).json({ error: error.message });
         }
@@ -118,7 +148,7 @@ router.post('/adjustments', requireCsrf, async (req, res, next) => {
 router.get('/history', async (req, res, next) => {
     const month = req.query.month ?? '';
     const page = pageNumber(req.query.page);
-    if (!page || (month !== '' && !validMonth(month))) {
+    if (!validId(req.query.product_id) || !page || (month !== '' && !validMonth(month))) {
         return res.status(400).json({ error: 'Invalid month or page.' });
     }
 
@@ -140,6 +170,7 @@ router.get('/history', async (req, res, next) => {
                     ON l.entry_type = 'adjustment' AND a.id = l.entry_id
                 LEFT JOIN deliveries d
                     ON l.entry_type = 'delivery' AND d.id = l.entry_id
+                WHERE l.product_id = $4
              ), balances AS (
                 SELECT entries.*,
                        sum(quantity_change) OVER (
@@ -159,7 +190,7 @@ router.get('/history', async (req, res, next) => {
              ORDER BY b.entry_date DESC, b.direction DESC,
                       b.entry_type DESC, b.entry_id DESC
              LIMIT $2 OFFSET $3`,
-            [month, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE]
+            [month, PAGE_SIZE + 1, (page - 1) * PAGE_SIZE, req.query.product_id]
         );
 
         res.json({

@@ -9,13 +9,16 @@
         <link rel="stylesheet" href="/css/customers.css">
         <link rel="stylesheet" href="/css/stock.css">
         <link rel="stylesheet" href="/css/delivery_page.css">
+        <link rel="stylesheet" href="/css/product_catalog_page.css">
 
         <script src="/js/app.js" defer></script>
         <script src="/js/customers.js" defer></script>
+        <script src="/js/customer_rates_page.js" defer></script>
         <script src="/js/users.js" defer></script>
         <script src="/js/stock.js" defer></script>
         <script src="/js/dashboard_stock_summary.js" defer></script>
         <script src="/js/delivery_page.js" defer></script>
+        <script src="/js/product_catalog_page.js" defer></script>
     </head>
     <body>
         <header class="topbar">
@@ -25,6 +28,8 @@
             </a>
             <button type="button" id="menu-toggle" class="menu-button" aria-controls="navigation" aria-expanded="false">Menu</button>
         </header>
+        <button type="button" id="menu-backdrop" class="menu-backdrop"
+            aria-label="Close navigation" tabindex="-1" hidden></button>
         <nav id="navigation" class="navigation" aria-label="Main navigation" hidden></nav>
         <main class="main" id="main">
             <p id="identity" class="muted"></p>
@@ -37,37 +42,10 @@
                     <p class="muted">Sales, collections and customer summary will be connected in a later phase.</p>
                 </div>
                 <div class="panel" id="dashboard-stock-summary">
-                    <p class="eyebrow">GRAPE JUICE · 220 ML</p>
+                    <p class="eyebrow">JUICE STOCK</p>
                     <h2>Stock overview</h2>
-                    <p class="muted">Available saleable stock</p>
-                    <p id="dashboard-stock-available" class="stock-available">Loading...</p>
                     <p id="dashboard-stock-month" class="muted"></p>
-                    <div class="stock-metrics">
-                        <div>
-                            <span>Produced</span>
-                            <strong id="dashboard-stock-produced">—</strong>
-                        </div>
-                        <div>
-                            <span>Production rejects</span>
-                            <strong id="dashboard-stock-rejected">—</strong>
-                        </div>
-                        <div>
-                            <span>Bottles sold</span>
-                            <strong id="dashboard-stock-sold">—</strong>
-                        </div>
-                        <div>
-                            <span>Free samples</span>
-                            <strong id="dashboard-stock-samples">—</strong>
-                        </div>
-                        <div>
-                            <span>Replacements</span>
-                            <strong id="dashboard-stock-replacements">—</strong>
-                        </div>
-                        <div>
-                            <span>Storage / transit damage</span>
-                            <strong id="dashboard-stock-damaged">—</strong>
-                        </div>
-                    </div>
+                    <div id="dashboard-product-stocks"></div>
                     <a href="/stock" id="dashboard-stock-link"
                         class="secondary link-button" hidden>Manage stock</a>
                 </div>
@@ -75,7 +53,8 @@
 
             <section id="stock-section" hidden>
                 <div class="panel" id="stock-panel" hidden>
-                    <p class="eyebrow">GRAPE JUICE · 220 ML</p>
+                    <label for="stock-product">Select juice</label>
+                    <select id="stock-product"></select>
                     <h2>Production & stock</h2>
                     <p class="muted">Available saleable stock</p>
                     <p id="stock-available" class="stock-available">Loading...</p>
@@ -213,96 +192,68 @@
                     </div>
                 </div>
 
-                <div id="delivery-entry" class="panel" hidden>
+                <div id="delivery-entry" hidden>
                     <form id="delivery-form">
-                        <h2 id="delivery-shop-name"></h2>
-                        <p id="delivery-shop-contact" class="muted"></p>
-                        <p id="delivery-shop-status" class="muted"></p>
-                        <p id="delivery-current-balance" class="customer-balance"></p>
-                        <button id="delivery-change-shop" type="button" class="secondary">
-                            Change shop
-                        </button>
+                        <div class="panel">
+                            <h2 id="delivery-shop-name"></h2>
+                            <p id="delivery-shop-contact" class="muted"></p>
+                            <p id="delivery-shop-status" class="muted"></p>
+                            <p id="delivery-current-balance" class="customer-balance"></p>
+                            <button id="delivery-change-shop" type="button" class="secondary">
+                                Change shop
+                            </button>
 
-                        <label for="delivery-date">Delivery / payment date</label>
-                        <input id="delivery-date" type="date" required>
+                            <label for="delivery-date">Delivery / payment date</label>
+                            <input id="delivery-date" type="date" required>
 
-                        <label for="delivery-agent">Delivered / collected by</label>
-                        <select id="delivery-agent" required></select>
-                        <p id="delivery-agent-note" class="muted"></p>
+                            <label for="delivery-agent">Delivered / collected by</label>
+                            <select id="delivery-agent" required></select>
+                            <p id="delivery-agent-note" class="muted"></p>
 
+                        </div>
                         <div id="delivery-quantity-area">
-                            <label for="delivery-rate">Selling rate per bottle (₹)</label>
-                            <input id="delivery-rate" type="number" inputmode="decimal"
-                                min="0.01" max="9999999999.99" step="0.01">
+                            <div id="delivery-product-cards"></div>
+                            <button type="button" id="delivery-add-product" class="secondary">
+                                + Add product
+                            </button>
+                        </div>
 
-                            <label for="delivery-sold">Bottles sold</label>
-                            <div class="delivery-counter">
-                                <button type="button" class="secondary" id="sold-minus"
-                                    aria-label="Remove one sold bottle">−</button>
-                                <input id="delivery-sold" type="number" inputmode="numeric"
-                                    min="0" max="2147483647" step="1" value="0" required>
-                                <button type="button" class="secondary" id="sold-plus"
-                                    aria-label="Add one sold bottle">+</button>
-                            </div>
+                        <div class="panel">
+                            <h2>Delivery summary</h2>
+                            <label for="delivery-paid">Payment received (₹)</label>
+                            <input id="delivery-paid" type="number" inputmode="decimal"
+                                min="0" max="9999999999.99" step="0.01" value="0" required>
+                            <fieldset id="delivery-method" hidden>
+                                <legend>Payment method</legend>
+                                <div class="delivery-method-options">
+                                    <label class="delivery-method-choice">
+                                        <input id="delivery-cash" type="radio"
+                                            name="delivery-method-choice" value="cash" checked>
+                                        Cash
+                                    </label>
+                                    <label class="delivery-method-choice">
+                                        <input id="delivery-upi" type="radio"
+                                            name="delivery-method-choice" value="upi">
+                                        UPI
+                                    </label>
+                                </div>
+                            </fieldset>
+                            <p class="muted">To collect an old payment only, leave the product list empty.</p>
 
-                            <label for="delivery-samples">Free samples (₹0)</label>
-                            <div class="delivery-counter">
-                                <button type="button" class="secondary" id="samples-minus"
-                                    aria-label="Remove one free sample">−</button>
-                                <input id="delivery-samples" type="number" inputmode="numeric"
-                                    min="0" max="2147483647" step="1" value="0" required>
-                                <button type="button" class="secondary" id="samples-plus"
-                                    aria-label="Add one free sample">+</button>
-                            </div>
-
-                            <label for="delivery-replacements">Replacements (₹0)</label>
-                            <div class="delivery-counter">
-                                <button type="button" class="secondary" id="replacements-minus"
-                                    aria-label="Remove one replacement">−</button>
-                                <input id="delivery-replacements" type="number" inputmode="numeric"
-                                    min="0" max="2147483647" step="1" value="0" required>
-                                <button type="button" class="secondary" id="replacements-plus"
-                                    aria-label="Add one replacement">+</button>
+                            <div class="delivery-totals">
+                                <div><span>Total bottles out</span><strong id="delivery-total-qty">0</strong></div>
+                                <div id="delivery-product-summary"></div>
+                                <div><span>New sale amount</span><strong id="delivery-sale-amount">₹0.00</strong></div>
+                                <div><span>Payment received</span><strong id="delivery-payment-preview">₹0.00</strong></div>
+                                <div><span>Estimated current balance</span><strong id="delivery-balance-after">—</strong></div>
                             </div>
                             <p class="muted delivery-spaced">
-                                All three quantities reduce stock. Only sold bottles generate revenue.
+                                Estimates include all recorded entries. The server checks the latest
+                                balance and stock on the selected date before saving.
                             </p>
+                            <p id="delivery-form-message" class="message" role="status" hidden></p>
+                            <button id="delivery-save" class="primary" type="submit">Save entry</button>
                         </div>
-
-                        <label for="delivery-paid">Payment received (₹)</label>
-                        <input id="delivery-paid" type="number" inputmode="decimal"
-                            min="0" max="9999999999.99" step="0.01" value="0" required>
-                        <fieldset id="delivery-method" hidden>
-                            <legend>Payment method</legend>
-                            <div class="delivery-method-options">
-                                <label class="delivery-method-choice">
-                                    <input id="delivery-cash" type="radio"
-                                        name="delivery-method-choice" value="cash" checked>
-                                    Cash
-                                </label>
-                                <label class="delivery-method-choice">
-                                    <input id="delivery-upi" type="radio"
-                                        name="delivery-method-choice" value="upi">
-                                    UPI
-                                </label>
-                            </div>
-                        </fieldset>
-                        <p class="muted">To collect an old payment only, leave all bottle counts at zero.</p>
-
-                        <div class="delivery-totals">
-                            <div><span>Total bottles out</span><strong id="delivery-total-qty">0</strong></div>
-                            <div><span>Current stock</span><strong id="delivery-current-stock">—</strong></div>
-                            <div><span>Estimated stock after entry</span><strong id="delivery-stock-after">—</strong></div>
-                            <div><span>New sale amount</span><strong id="delivery-sale-amount">₹0.00</strong></div>
-                            <div><span>Payment received</span><strong id="delivery-payment-preview">₹0.00</strong></div>
-                            <div><span>Estimated current balance</span><strong id="delivery-balance-after">—</strong></div>
-                        </div>
-                        <p class="muted delivery-spaced">
-                            Estimates include all recorded entries. The server checks the latest
-                            balance and stock on the selected date before saving.
-                        </p>
-                        <p id="delivery-form-message" class="message" role="status" hidden></p>
-                        <button id="delivery-save" class="primary" type="submit">Save entry</button>
                     </form>
                 </div>
             </section>
@@ -321,9 +272,9 @@
                             <label for="shop-address">Address (optional)</label>
                             <textarea id="shop-address" name="address" maxlength="500" rows="2"></textarea>
 
-                            <label for="shop-rate">Default rate per bottle (₹)</label>
+                            <label for="shop-rate">Grape Juice default rate (₹, optional)</label>
                             <input id="shop-rate" name="default_rate" type="number"
-                                inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required>
+                                inputmode="decimal" min="0.01" max="9999999999.99" step="0.01">
 
                             <label for="shop-opening">Opening balance (₹)</label>
                             <input id="shop-opening" name="opening_balance" type="number"
@@ -389,9 +340,9 @@
                                 <label for="edit-shop-address">Address (optional)</label>
                                 <textarea id="edit-shop-address" name="address" maxlength="500" rows="2"></textarea>
 
-                                <label for="edit-shop-rate">Default rate (₹)</label>
+                                <label for="edit-shop-rate">Grape Juice default rate (₹, optional)</label>
                                 <input id="edit-shop-rate" name="default_rate" type="number"
-                                    inputmode="decimal" min="0.01" max="9999999999.99" step="0.01" required>
+                                    inputmode="decimal" min="0.01" max="9999999999.99" step="0.01">
 
                                 <label class="check">
                                     <input name="is_active" type="checkbox">
@@ -402,6 +353,12 @@
                             </form>
                         </details>
 
+                        <div class="panel">
+                            <h2>Product selling rates</h2>
+                            <p class="muted">Set a rate for each additional juice. Rates do not change past deliveries.</p>
+                            <div id="customer-product-rates"></div>
+                            <p id="customer-rates-message" class="message" role="status" hidden></p>
+                        </div>
                         <div class="panel">
                             <h2>Account history</h2>
                             <label for="customer-history-month">Month (optional)</label>
@@ -420,6 +377,50 @@
                         </div>
                     </div>
                 </div>
+            </section>
+
+            <section id="product-catalog-section" hidden>
+                <div class="panel">
+                    <h2>Products</h2>
+                    <p class="muted">
+                        Set up each juice and its production materials.
+                    </p>
+                    <p class="message">
+                        Products are available in production, stock and Line Sales.
+                        Expense recording will be enabled in Phase 6.
+                    </p>
+                    <details id="create-product-details">
+                        <summary class="catalog-summary">+ Create new product</summary>
+                        <form id="create-product">
+                            <label for="product-name">Juice name</label>
+                            <input id="product-name" name="name"
+                                maxlength="100" required
+                                placeholder="Watermelon Juice">
+                            <label for="product-size">Bottle size (ml)</label>
+                            <input id="product-size" name="bottle_ml"
+                                type="number" inputmode="numeric"
+                                min="1" max="10000" step="1" required>
+                            <label for="product-materials">
+                                Required materials (one per line)
+                            </label>
+                            <textarea id="product-materials" name="materials"
+                                rows="6" maxlength="3030" required
+                                placeholder="Watermelon&#10;Sugar&#10;Bottles"></textarea>
+                            <p class="muted">
+                                Extra is added automatically for miscellaneous
+                                expenses. Add other materials as needed.
+                            </p>
+                            <button type="submit" class="primary">
+                                Create product
+                            </button>
+                            <p id="product-create-message"
+                                class="message" role="status" hidden></p>
+                        </form>
+                    </details>
+                </div>
+                <p id="product-catalog-message"
+                    class="message" role="status" hidden></p>
+                <div id="product-cards"></div>
             </section>
 
             <section id="users-section" hidden>

@@ -1,0 +1,62 @@
+function cleanName(value) {
+    if (typeof value !== 'string') {
+        return null;
+    }
+
+    const name = value.trim().replace(/\s+/g, ' ');
+    if (!name || name.length > 100 || name.includes('\u0000')) {
+        return null;
+    }
+
+    return name;
+}
+
+function materialName(value) {
+    const name = cleanName(value);
+    return name && name.toLowerCase() !== 'extra' ? name : null;
+}
+
+function productFields(body) {
+    const name = cleanName(body?.name);
+    const size = body?.bottle_ml;
+    const rawMaterials = body?.materials;
+
+    if (!name || typeof size !== 'string' ||
+        !/^[1-9]\d{0,4}$/.test(size) || Number(size) > 10000 ||
+        !Array.isArray(rawMaterials) ||
+        rawMaterials.length < 1 || rawMaterials.length > 30) {
+        return null;
+    }
+
+    const materials = rawMaterials.map(materialName);
+    if (materials.some(item => item === null) ||
+        new Set(materials.map(item => item.toLowerCase())).size !== materials.length) {
+        return null;
+    }
+
+    return {
+        name,
+        bottleMl: Number(size),
+        materials
+    };
+}
+
+function materialFields(body) {
+    const name = materialName(body?.name);
+
+    if (!name || typeof body?.is_active !== 'boolean') {
+        return null;
+    }
+
+    return {
+        name,
+        isActive: body.is_active
+    };
+}
+
+module.exports = {
+    cleanName,
+    materialName,
+    productFields,
+    materialFields
+};

@@ -11,12 +11,14 @@ const {
 
 const date = '2020-01-02';
 const production = {
+    product_id: '1',
     production_date: date,
     produced_qty: '500',
     rejected_qty: '10',
     remarks: 'Batch 1'
 };
 const adjustment = {
+    product_id: '1',
     adjustment_date: date,
     kind: 'damage',
     direction: 'remove',
@@ -104,41 +106,41 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
                     if (failWrite) {
                         throw new Error('Simulated insert failure');
                     }
-                    const [entryDate, produced, rejected, userId] = params;
+                    const [entryDate, produced, rejected, userId, remarks, productId] = params;
                     const id = String(nextId++);
-                    ledger.push({ id, entryDate, change: produced - rejected, userId });
+                    ledger.push({ id, entryDate, change: produced - rejected, userId, productId });
                     return result([{ id }]);
                 }
                 if (sql.includes('INSERT INTO stock_adjustments')) {
-                    const [entryDate, kind, change, reason, userId] = params;
-                    if (kind === 'opening' && ledger.some(entry => entry.kind === 'opening')) {
+                    const [entryDate, kind, change, reason, userId, productId] = params;
+                    if (kind === 'opening' && ledger.some(entry => entry.kind === 'opening' && entry.productId === productId)) {
                         const error = new Error('Duplicate opening stock');
                         error.code = '23505';
                         error.constraint = 'one_stock_opening';
                         throw error;
                     }
                     const id = String(nextId++);
-                    ledger.push({ id, entryDate, kind, change, reason, userId });
+                    ledger.push({ id, entryDate, kind, change, reason, userId, productId });
                     return result([{ id }]);
                 }
-                if (sql.includes("WHERE kind = 'opening'")) {
-                    return result(ledger.filter(entry => entry.kind === 'opening')
-                        .map(entry => ({ opening_date: entry.entryDate })));
-                }
-                if (sql.includes('WHERE entry_date < $1::date')) {
-                    return result(ledger.filter(entry => entry.entryDate < params[0]));
+                if (sql.includes('JOIN stock_adjustments a')) {
+                    return result(ledger.filter(entry => ledger.some(opening =>
+                        opening.kind === 'opening' && opening.productId === entry.productId &&
+                        entry.entryDate < opening.entryDate)));
                 }
                 if (sql.includes('WITH daily AS')) {
-                    const daily = new Map();
-                    for (const entry of ledger) {
-                        daily.set(entry.entryDate,
-                            (daily.get(entry.entryDate) || 0) + entry.change);
-                    }
-                    let balance = 0;
-                    for (const day of [...daily.keys()].sort()) {
-                        balance += daily.get(day);
-                        if (balance < 0) {
-                            return result([{ entry_date: day }]);
+                    assert.match(sql, /PARTITION BY product_id/);
+                    for (const productId of new Set(ledger.map(entry => entry.productId))) {
+                        const daily = new Map();
+                        for (const entry of ledger.filter(row => row.productId === productId)) {
+                            daily.set(entry.entryDate, (daily.get(entry.entryDate) || 0) + entry.change);
+                        }
+                        let balance = 0;
+                        for (const day of [...daily.keys()].sort()) {
+                            balance += daily.get(day);
+                            if (balance < 0) {
+                                return result([{ entry_date: day }]);
+                            }
                         }
                     }
                     return result();
@@ -153,16 +155,18 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
 
     pool.query = async (sql, params = []) => {
         calls.push({ sql, params });
-        if (sql.includes('FROM current_stock')) {
+        if (sql.includes('FROM product_current_stock')) {
+            const productId = params[2] || '1';
+            const selected = ledger.filter(row => row.productId === productId);
             return result([{
-                available_bottles: String(ledger.reduce((sum, row) => sum + row.change, 0)),
+                available_bottles: String(selected.reduce((sum, row) => sum + row.change, 0)),
                 produced: '0',
                 rejected: '0',
                 sold: '0',
                 samples: '0',
                 replacements: '0',
                 damaged: '0',
-                has_opening: ledger.some(entry => entry.kind === 'opening')
+                has_opening: selected.some(entry => entry.kind === 'opening')
             }]);
         }
         if (sql.includes('WITH entries AS')) {
@@ -217,9 +221,9 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
     }
 
     try {
-        assert.equal((await request('/summary')).status, 401);
-        assert.equal((await request('/summary', 'delivery')).status, 403);
-        assert.equal((await request('/summary', 'dashboard')).status, 403);
+        assert.equal((await request('/summary?product_id=1')).status, 401);
+        assert.equal((await request('/summary?product_id=1', 'delivery')).status, 403);
+        assert.equal((await request('/summary?product_id=1', 'dashboard')).status, 403);
         assert.equal((await request('/dashboard-summary', 'delivery')).status, 403);
         assert.equal((await request('/dashboard-summary', 'stock')).status, 403);
         assert.equal((await request('/production', 'dashboard', production)).status, 403);
@@ -245,8 +249,8 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
         assert.equal((await request('/adjustments', 'stock', opening)).status, 409);
         assert.equal((await request('/production', 'stock', production)).status, 201);
         assert.equal((await request('/adjustments', 'stock', adjustment)).status, 201);
-        assert.equal((await request('/summary', 'stock')).data.available_bottles, '585');
-        assert.equal((await request('/dashboard-summary', 'dashboard')).data.available_bottles, '585');
+        assert.equal((await request('/summary?product_id=1', 'stock')).data.available_bottles, '585');
+        assert.equal((await request('/dashboard-summary', 'dashboard')).data.products[0].available_bottles, '585');
         assert.ok(ledger.every(entry => entry.userId === '7'));
 
         // Current stock would remain positive, but Jan 1 would be negative.
@@ -264,15 +268,20 @@ test('stock routes protect access and roll back invalid ledger writes', async ()
         })).status, 409);
         failWrite = true;
         assert.equal((await request('/production', 'stock', production)).status, 500);
-        assert.equal((await request('/summary', 'manager')).data.available_bottles, '585');
+        assert.equal((await request('/summary?product_id=1', 'manager')).data.available_bottles, '585');
         assert.equal(ledger.length, 3);
-        assert.equal((await request('/history?month=2020-13', 'stock')).status, 400);
-        const history = await request('/history?month=2020-01&page=2', 'stock');
+        failWrite = false;
+        assert.equal((await request('/adjustments', 'stock', { ...opening, product_id: '2' })).status, 201);
+        assert.equal((await request('/adjustments', 'stock', { ...adjustment, product_id: '2', quantity: '101' })).status, 409);
+        assert.equal((await request('/summary?product_id=2', 'stock')).data.available_bottles, '100');
+        assert.equal((await request('/summary?product_id=1', 'stock')).data.available_bottles, '585');
+        assert.equal((await request('/history?product_id=1&month=2020-13', 'stock')).status, 400);
+        const history = await request('/history?product_id=1&month=2020-01&page=2', 'stock');
         assert.equal(history.status, 200);
         assert.equal(history.data.page, 2);
         assert.equal(history.data.entries[0].recorded_by_name, 'Factory Worker');
         const historyCall = calls.find(call => call.sql.includes('WITH entries AS'));
-        assert.deepEqual(historyCall.params, ['2020-01', 21, 20]);
+        assert.deepEqual(historyCall.params, ['2020-01', 21, 20, '1']);
         const begins = calls.filter(call => call.sql.startsWith('BEGIN'));
         assert.equal(released, begins.length);
         for (let index = 0; index < calls.length; index++) {

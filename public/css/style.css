@@ -226,13 +226,14 @@ legend {
 }
 
 .topbar {
-    background: var(--forest);
+    background: #052012;
     color: white;
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 12px;
-    padding: .7rem 1rem;
+    padding: .3rem 1rem;
+    min-height: 72px;
     position: sticky;
     top: 0;
     z-index: 5;
@@ -249,10 +250,10 @@ legend {
 }
 
 .brand img {
-    width: 44px;
-    height: 44px;
-    object-fit: cover;
-    border-radius: 6px;
+    width: 62px;
+    height: 62px;
+    object-fit: contain;
+    border-radius: 0;
 }
 
 .brand small {
@@ -269,9 +270,30 @@ legend {
     padding: .55rem .85rem;
 }
 
+.menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    border: 0;
+    background: rgba(0, 0, 0, .28);
+    cursor: pointer;
+}
+
 .navigation {
+    position: fixed;
+    top: 4.75rem;
+    right: .75rem;
+    z-index: 6;
+    width: min(19rem, calc(100% - 1.5rem));
+    max-height: calc(100vh - 5.5rem);
+    max-height: calc(100dvh - 5.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
     background: var(--forest);
-    padding: .3rem 1rem 1rem;
+    padding: .6rem;
+    border: 1px solid #607665;
+    border-radius: 14px;
+    box-shadow: 0 12px 30px #0005;
     display: flex;
     flex-direction: column;
     gap: .25rem;
@@ -307,7 +329,10 @@ legend {
 }
 
 .navigation button {
-    border-color: #607665;
+    border-color: #f07878;
+    color: #ffd0d0;
+    background: #451e22;
+    font-weight: 700;
     margin-top: .45rem;
     cursor: pointer;
 }

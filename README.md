@@ -1,87 +1,65 @@
-# RAWAH Enterprises — Phase 5
+# RAWAH Enterprises — Phase 5B
 
-Mobile-first sales, production and accounts management for RAWAH Grape Juice (220 ml).
-
-Implemented: login and independent page permissions, customer accounts and
-opening balances, production and stock ledger, and Line Sales with Cash/UPI
-collections. Dashboard includes a read-only stock summary. Production & Stock
-is now a separate protected page. Expenses, final printable billing, financial
-Dashboard metrics, and monthly analysis are later phases.
+Mobile-first, multi-product juice production, sales and accounts management.
+Products and materials are configured in Production Cost. Grape Juice (220 ml)
+is the original seeded product. Other juices can be created with their actual
+bottle sizes and materials.
 
 ## Existing developers
 
-Use your existing `dev` or `noob-developer` branch and sync from `main`.
-Keep `.env`, `.git`, `node_modules`, the existing database and all previous
-source files. Apply only the files in the Phase 5 ZIP. See `PHASE_5_GUIDE.md`
-in the ZIP for the exact changes, migration and phone acceptance tests.
+Use your existing `dev` or `noob-developer` branch; sync with `main`.
+Keep `.env`, `.git`, `node_modules`, existing database and other source files.
+Resolve any pending delivery retries and stop all app instances before backing
+up the database and applying the Phase 5B replacement files and migration.
+See `PHASE_5B_GUIDE.md` in the package. Do not rerun `schema.sql` on an existing
+installation. No new npm dependencies.
 
-Do not run `database/schema.sql` again on an existing database. Execute
-`database/phase_5_delivery_migration.sql` on your local `rawah_enterprises`
-database before starting Phase 5. This adds a single request-deduplication
-table and does not modify existing production, customer or payment records.
+## Fresh installation
 
-```powershell
-npm test
-npm start
-```
-
-## New local installations
-
-1. Install the existing dependencies using `npm ci`.
+1. Install dependencies with `npm ci`.
 2. Create an empty PostgreSQL database named `rawah_enterprises`.
-3. In that database, run `database/schema.sql` exactly once, then run
-   `database/phase_5_delivery_migration.sql`.
-4. Create `.env` from `.env.example`, supplying your PostgreSQL credentials
-   and a strong random `SESSION_SECRET`. Keep `.env` private.
-5. Run `npm run create-manager` once and create the manager credentials
-   (minimum 8 characters, maximum 72 UTF-8 bytes).
+3. Run `database/schema.sql`, then `database/phase_5_delivery_migration.sql`,
+   `database/phase_5a_product_catalog.sql`, and
+   `database/phase_5b_multi_product.sql` in that order, once each.
+4. Create `.env` from `.env.example` using local database credentials and a
+   random `SESSION_SECRET`. Do not commit `.env`.
+5. Run `npm run create-manager` (minimum 8 characters, maximum 72 UTF-8 bytes).
 6. Run `npm test` and `npm start`.
-7. Open `http://localhost:3001` and sign in.
-
-For phone testing: use the PC and phone on the same trusted private Wi-Fi,
-run `ipconfig` and open `http://YOUR_IPV4:3001` on the phone. Keep APP_ORIGIN
-unset for local development. Use temporary test credentials on HTTP; do not
-expose the development server or its database to the internet.
+7. Use `ipconfig` and `http://YOUR_IPV4:3001` on a phone connected to the same
+   trusted private Wi-Fi. Use test credentials on HTTP; do not expose the
+   development server or database to the internet.
 
 ## Permissions
 
-The manager has every permission, including creating and changing users.
-Other accounts use the independent checkboxes in Manage Users.
+Manager controls users. Other accounts have independent page permissions.
+Dashboard is read-only for stock; Production & Stock requires `stock`.
+Delivery-only users can search shops and record visits/payments, but cannot
+write stock directly or change default shop rates. Only managers and full
+business-access partners can record another active agent's work. All writes
+use the authenticated account for audit identity.
 
-- `dashboard`: business overview and read-only stock summary.
-- `stock`: `/stock`, stock history, production and adjustments.
-- `delivery`: `/delivery`, limited customer lookup, available stock count,
-  recording deliveries and customer payments.
-- `customers`: customer creation, edits, opening balances and account history.
-- `production_cost`, `salary_expenses`, `billing`, `analysis`: independent
-  protected pages for later phases.
+## Multi-product accounts and stock
 
-Delivery-only accounts cannot open Dashboard, Production & Stock, Customers
-or other pages. They cannot call stock mutations or the full customer API.
-Production-only accounts land on `/stock`. A Dashboard-only account sees the
-summary but cannot create or adjust stock. Manager and full-access partners
-can select another active delivery agent; partial-access users must use
-their own identity. Every write records the authenticated account.
+One shop retains one running account. Grape's original default rate remains
+in `customers.default_rate` (now optional); other rates are stored in
+`customer_product_rates`. The view `customer_product_prices` exposes them
+uniformly. No price is guessed. Product selection in a delivery fills the
+configured rate, which may be overridden for that visit.
 
-## Ledgers
+Each delivery row is a product line with product identity, name and bottle
+size snapshots. `visit_id` anchors all rows for one visit to the first row;
+a payment is linked to that first row, or NULL for payment-only visits.
+`customer_ledger` and `customer_balances` sum all products and payments.
+`stock_ledger` tracks product_id; `product_current_stock` provides independent
+stock counts. `current_stock` is an aggregate retained for compatibility and
+must not be used to authorize product-specific sales.
 
-One delivery may contain sold bottles, samples and replacements. Only sold
-bottles are charged; all three quantities reduce saleable stock. A payment
-may be recorded with a delivery or independently, with no stock movement.
-The payment method is Cash or UPI. Current customer balances come from
-`customer_balances`; available bottles come from `current_stock`.
+The shared advisory lock serializes stock writes. Per-product daily balances
+are checked before commit, including backdated movements. One failed line
+rolls back the whole delivery, payment and request confirmation. Retrying the
+same normalized request ID returns the original result.
 
-The stock transaction lock serializes production, adjustments and deliveries.
-The stock ledger checks every business day's closing balance, including
-backdated entries. Delivery/payment/request records commit together or roll
-back together. A repeated request ID with the same normalized data returns
-the original confirmation rather than creating another transaction.
-
-Do not manually change old stock or payment rows in SQL. Use reasoned stock
-adjustments where appropriate and preserve the account history. Final billing,
-financial corrections/returns, password recovery, backups and deployment
-hardening remain future tasks. Do not use this development build for live
-business accounts before local acceptance testing and deployment review.
-
-Automated tests use simulated PostgreSQL and DOM fixtures. They do not
-replace testing with a real PostgreSQL database and physical phones.
+Actual production and operating expense entry, printable mixed-product
+billing, financial Dashboard metrics, monthly analysis, password recovery
+and deployment hardening remain later phases. Automated tests simulate the
+PostgreSQL database; real database/phone acceptance testing is required.

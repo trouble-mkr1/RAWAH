@@ -67,7 +67,7 @@ router.post('/', requireCsrf, async (req, res, next) => {
 
     if (!fields || opening === null || !validDate(date, today)) {
         return res.status(400).json({
-            error: 'Enter a valid shop name, rate, opening balance and date.'
+            error: 'Enter a valid shop name, optional grape rate, opening balance and date.'
         });
     }
 
@@ -195,7 +195,7 @@ router.get('/:id/history', async (req, res, next) => {
         // creation time, type and ID to establish a stable order.
         const result = await pool.query(
             `WITH entries AS (
-                 SELECT l.*, d.created_at, 'Sale' AS description,
+                 SELECT l.*, d.created_at, ('Sale — ' || d.product_name_snapshot || ' · ' || d.bottle_ml_snapshot || ' ml') AS description,
                         d.delivered_by_snapshot AS person,
                         d.sold_qty, d.sample_qty, d.replacement_qty, d.rate,
                         NULL::text AS method, NULL::text AS reason,

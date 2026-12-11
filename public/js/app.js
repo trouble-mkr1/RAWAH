@@ -40,9 +40,21 @@ async function initialize() {
     Rawah.context = ctx;
     const nav = document.getElementById('navigation');
     const toggle = document.getElementById('menu-toggle');
-    toggle.addEventListener('click', () => {
-        nav.hidden = !nav.hidden;
-        toggle.setAttribute('aria-expanded', String(!nav.hidden));
+    const backdrop = document.getElementById('menu-backdrop');
+
+    function setMenu(open) {
+        nav.hidden = !open;
+        backdrop.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    toggle.addEventListener('click', () => setMenu(nav.hidden));
+    backdrop.addEventListener('click', () => setMenu(false));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !nav.hidden) {
+            setMenu(false);
+            toggle.focus();
+        }
     });
     for (const page of ctx.pages) {
         const a = document.createElement('a');
@@ -95,6 +107,9 @@ async function initialize() {
     } else if (page.path === '/customers') {
         document.getElementById('customers-section').hidden = false;
         await window.RawahCustomers.init();
+    } else if (page.path === '/production-cost') {
+        document.getElementById('product-catalog-section').hidden = false;
+        await window.RawahProductCatalog.init();
     } else if (page.path === '/users') {
         document.getElementById('users-section').hidden = false;
         await window.RawahUsers.init();

@@ -6,7 +6,7 @@ const PERMISSIONS = Object.freeze([
     },
     {
         key: 'stock',
-        label: 'Dashboard — production & stock'
+        label: 'Production & Stock — manage stock'
     },
     {
         key: 'delivery',

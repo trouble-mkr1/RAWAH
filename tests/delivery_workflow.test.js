@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
-const { deliveryFields, toPaise } = require('../server/delivery_validation');
+const { deliveryFields, multiDeliveryFields, toPaise } = require('../server/delivery_validation');
 const { canAssignAgent, canRecordFor } = require('../server/delivery_access');
 const { KEYS } = require('../server/permissions');
 
@@ -124,22 +124,22 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
         return decimal(opening + sales - payments);
     }
 
-    function ledger() {
+    function ledger(productId = '1') {
         return [
-            { date: '2020-01-01', change: 100 },
-            { date: '2020-01-05', change: 100 },
-            ...db.deliveries.map(row => ({ date: row.date, change: -row.total }))
+            { date: '2020-01-01', change: productId === '1' ? 100 : 20 },
+            { date: '2020-01-05', change: productId === '1' ? 100 : 0 },
+            ...db.deliveries.filter(row => row.productId === productId).map(row => ({ date: row.date, change: -row.total }))
         ];
     }
 
-    function stock() {
-        return String(ledger().reduce((sum, row) => sum + row.change, 0));
+    function stock(productId = '1') {
+        return String(ledger(productId).reduce((sum, row) => sum + row.change, 0));
     }
 
     pool.query = async (sql, params = []) => {
         calls.push({ sql, params });
-        if (sql.includes('FROM current_stock')) {
-            return rows([{ available_bottles: stock() }]);
+        if (sql.includes('FROM product_current_stock')) {
+            return rows(['1', '2'].map(product_id => ({ product_id, available_bottles: stock(product_id) })));
         }
         if (sql.includes('JOIN customer_balances')) {
             return rows(shops.map(shop => ({ ...shop, balance: balance(shop.id) })));
@@ -189,15 +189,22 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
                         full_name: params[0] === '7' ? 'Driver' : 'Partner'
                     }] : []);
                 }
+                if (sql.includes('FROM products WHERE id')) {
+                    return rows(['1', '2'].includes(params[0]) ? [{ id: params[0], name: params[0] === '1' ? 'Grape' : 'Watermelon', bottle_ml: 220 }] : []);
+                }
+                if (sql.includes('UPDATE deliveries SET visit_id')) {
+                    db.deliveries.find(row => row.id === params[0]).visitId = params[0];
+                    return rows();
+                }
                 if (sql.includes('INSERT INTO deliveries')) {
                     const [customerId, date, sold, samples, replacements, rate,
-                        agentId, userId, shopName, address, agentName] = params;
+                        agentId, userId, shopName, address, agentName, productId, visitId] = params;
                     const sale = decimal(BigInt(sold) * toPaise(rate));
                     const id = String(nextId++);
                     db.deliveries.push({
                         id, customerId, date, sold, samples, replacements,
                         total: sold + samples + replacements, sale, agentId, userId,
-                        shopName, address, agentName
+                        shopName, address, agentName, productId, visitId
                     });
                     return rows([{ id, sale_amount: sale }]);
                 }
@@ -216,8 +223,8 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
                 if (sql.includes('FROM customer_balances')) {
                     return rows([{ balance: balance(params[0]) }]);
                 }
-                if (sql.includes('FROM current_stock')) {
-                    return rows([{ available_bottles: stock() }]);
+                if (sql.includes('FROM product_current_stock')) {
+                    return rows(['1', '2'].map(product_id => ({ product_id, available_bottles: stock(product_id) })));
                 }
                 if (sql.includes('INSERT INTO delivery_requests')) {
                     const [userId, requestId, payloadHash, response] = params;
@@ -227,22 +234,22 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
                     });
                     return rows();
                 }
-                if (sql.includes('FROM stock_adjustments')) {
-                    return rows([{ opening_date: '2020-01-01' }]);
-                }
-                if (sql.includes('FROM stock_ledger WHERE entry_date')) {
-                    return rows(ledger().filter(row => row.date < params[0]));
+                if (sql.includes('JOIN stock_adjustments a')) {
+                    return rows(['1', '2'].flatMap(id => ledger(id).filter(row => row.date < '2020-01-01')));
                 }
                 if (sql.includes('WITH daily AS')) {
-                    const daily = new Map();
-                    for (const row of ledger()) {
-                        daily.set(row.date, (daily.get(row.date) || 0) + row.change);
-                    }
-                    let total = 0;
-                    for (const date of [...daily.keys()].sort()) {
-                        total += daily.get(date);
-                        if (total < 0) {
-                            return rows([{ entry_date: date }]);
+                    assert.match(sql, /PARTITION BY product_id/);
+                    for (const id of ['1', '2']) {
+                        const daily = new Map();
+                        for (const row of ledger(id)) {
+                            daily.set(row.date, (daily.get(row.date) || 0) + row.change);
+                        }
+                        let total = 0;
+                        for (const date of [...daily.keys()].sort()) {
+                            total += daily.get(date);
+                            if (total < 0) {
+                                return rows([{ entry_date: date }]);
+                            }
                         }
                     }
                     return rows();
@@ -291,7 +298,11 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
         if (body) {
             headers['content-type'] = 'application/json';
             options.method = 'POST';
-            options.body = JSON.stringify(body);
+            const items = body.items ?? (['sold_qty', 'sample_qty', 'replacement_qty'].every(key => body[key] === '0') ? [] : [{
+                product_id: '1', sold_qty: body.sold_qty, sample_qty: body.sample_qty,
+                replacement_qty: body.replacement_qty, rate: body.rate
+            }]);
+            options.body = JSON.stringify({ ...body, items });
         }
         const response = await fetch(base + path, options);
         return { status: response.status, data: await response.json() };
@@ -321,7 +332,7 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
         assert.equal(saved.status, 201);
         assert.equal(saved.data.sale_amount, '450.00');
         assert.equal(saved.data.balance, '250.00');
-        assert.equal(saved.data.available_bottles, '165');
+        assert.equal(saved.data.products[0].available_bottles, '165');
         assert.equal(db.deliveries[0].userId, '7');
         assert.equal(db.deliveries[0].agentName, 'Driver');
         assert.equal(db.deliveries[0].shopName, 'Test Shop');
@@ -361,7 +372,7 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
         assert.equal(collect.status, 201);
         assert.equal(collect.data.delivery_id, null);
         assert.equal(collect.data.balance, '0.00');
-        assert.equal(collect.data.available_bottles, '165');
+        assert.equal(collect.data.products[0].available_bottles, '165');
         assert.equal(db.payments[1].deliveryId, null);
 
         const free = await request('', 'manager', entry({
@@ -370,7 +381,7 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
         assert.equal(free.status, 201);
         assert.equal(free.data.sale_amount, '0.00');
         assert.equal(free.data.payment_id, null);
-        assert.equal(free.data.available_bottles, '160');
+        assert.equal(free.data.products[0].available_bottles, '160');
         assert.equal(db.deliveries[1].userId, '10');
         assert.equal(db.deliveries[1].agentId, '9');
 
@@ -381,8 +392,29 @@ test('delivery API saves atomic ledger entries, rejects overselling and replays 
         }));
         assert.equal(inactivePayment.status, 201);
         assert.equal(inactivePayment.data.balance, '-50.00');
-        assert.equal(inactivePayment.data.available_bottles, '160');
+        assert.equal(inactivePayment.data.products[0].available_bottles, '160');
         assert.equal((await request('', 'delivery', entry({ customer_id: '999' }))).status, 404);
+
+        // One mixed visit, one payment; stock and balance remain independent.
+        const line = (product_id, sold_qty) => ({ product_id, sold_qty,
+            sample_qty: '0', replacement_qty: '0', rate: '12' });
+        const mixed = entry({ items: [line('1', '3'), line('2', '4')], payment_amount: '20' });
+        const mixedSaved = await request('', 'delivery', mixed);
+        assert.equal(mixedSaved.status, 201);
+        assert.equal(mixedSaved.data.sale_amount, '84.00');
+        assert.equal(mixedSaved.data.balance, '64.00');
+        assert.equal(mixedSaved.data.products[0].available_bottles, '157');
+        assert.equal(mixedSaved.data.products[1].available_bottles, '16');
+        assert.equal(db.deliveries.at(-1).visitId, mixedSaved.data.delivery_id);
+        assert.equal(db.deliveries.at(-2).visitId, mixedSaved.data.delivery_id);
+        assert.equal(db.payments.at(-1).deliveryId, mixedSaved.data.delivery_id);
+        const mixedBefore = structuredClone(db);
+        assert.equal((await request('', 'delivery', mixed)).status, 200);
+        assert.deepEqual(db, mixedBefore);
+        assert.equal((await request('', 'delivery', entry({ items: [line('1', '1'), line('2', '17')] }))).status, 409);
+        assert.deepEqual(db, mixedBefore);
+        assert.equal((await request('', 'delivery', entry({ items: [line('1', '1'), line('1', '2')] }))).status, 400);
+        assert.deepEqual(db, mixedBefore);
 
         const begins = calls.filter(call => call.sql.startsWith('BEGIN'));
         assert.equal(released, begins.length);

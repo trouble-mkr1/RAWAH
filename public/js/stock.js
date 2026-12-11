@@ -5,6 +5,10 @@ window.RawahStock = (() => {
     let requestNumber = 0;
     let today = '';
     let initialized = false;
+    let productId = '';
+    let loadingProduct = false;
+    let summaryReady = false;
+    let saving = false;
 
     function node(id) {
         return document.getElementById(id);
@@ -53,8 +57,9 @@ window.RawahStock = (() => {
     }
 
     async function loadSummary() {
-        const summary = await Rawah.api('/api/stock/summary');
+        const summary = await Rawah.api('/api/stock/summary?product_id=' + encodeURIComponent(productId));
         today = summary.today;
+        summaryReady = true;
         node('stock-available').textContent = formatQty(summary.available_bottles) + ' bottles';
         node('stock-month-label').textContent = 'This month: ' + summary.month;
         node('stock-produced').textContent = formatQty(summary.produced);
@@ -127,6 +132,7 @@ window.RawahStock = (() => {
     async function loadHistory(targetPage = 1) {
         const request = ++requestNumber;
         const query = new URLSearchParams({
+            product_id: productId,
             month: node('stock-history-month').value,
             page: String(targetPage)
         });
@@ -159,10 +165,13 @@ window.RawahStock = (() => {
     async function saveEntry(event, endpoint, body, messageId, reset) {
         event.preventDefault();
         const button = event.currentTarget.querySelector('button[type=submit]');
-        if (button.disabled) {
+        if (button.disabled || saving || loadingProduct || !summaryReady) {
             return;
         }
         button.disabled = true;
+        saving = true;
+        node('stock-product').disabled = true;
+        body.product_id = productId;
         const message = node(messageId);
         Rawah.showMessage(message, '');
 
@@ -174,6 +183,8 @@ window.RawahStock = (() => {
         } catch (error) {
             Rawah.showMessage(message, error.message, true);
             button.disabled = false;
+            saving = false;
+            node('stock-product').disabled = false;
             return;
         }
 
@@ -189,6 +200,8 @@ window.RawahStock = (() => {
                 'Record saved. Refresh the page to update the stock summary.', true);
         } finally {
             button.disabled = false;
+            saving = false;
+            node('stock-product').disabled = false;
         }
     }
 
@@ -196,7 +209,45 @@ window.RawahStock = (() => {
         if (initialized) {
             return;
         }
+        const result = await Rawah.api('/api/stock/products');
+        const selector = node('stock-product');
+        selector.replaceChildren();
+        for (const product of result.products) {
+            const option = document.createElement('option');
+            option.value = String(product.product_id);
+            option.textContent = product.name + ' · ' + product.bottle_ml + ' ml';
+            selector.append(option);
+        }
+        if (!result.products.length) {
+            throw new Error('Create a product first.');
+        }
+        productId = String(result.products[0].product_id);
+        selector.value = productId;
         await loadSummary();
+        selector.addEventListener('change', async () => {
+            loadingProduct = true;
+            summaryReady = false;
+            selector.disabled = true;
+            productId = selector.value;
+            requestNumber++;
+            node('stock-history-list').replaceChildren();
+            node('stock-available').textContent = 'Loading...';
+            node('stock-production-form').reset();
+            node('stock-adjustment-form').reset();
+            try {
+                await loadSummary();
+                setDates();
+                updateAdjustmentKind();
+                previewProduction();
+                await loadHistory();
+                Rawah.showMessage(node('stock-message'), '');
+            } catch (error) {
+                Rawah.showMessage(node('stock-message'), error.message, true);
+            } finally {
+                loadingProduct = false;
+                selector.disabled = false;
+            }
+        });
         setDates();
         node('stock-history-month').value = today.slice(0, 7);
         updateAdjustmentKind();

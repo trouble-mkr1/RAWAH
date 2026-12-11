@@ -6,7 +6,7 @@ function toPaise(value) {
     const unsigned = negative ? value.slice(1) : value;
     const [whole, fraction = ''] = unsigned.split('.');
     const amount = BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
-    return negative ? -amount :amount;
+    return negative ? -amount : amount;
 }
 
 function validRequestId(value) {
@@ -65,7 +65,71 @@ function deliveryFields(body, today) {
     };
 }
 
+// Each visit contains distinct product lines, plus a single payment.
+function multiDeliveryFields(body, today) {
+    if (!Array.isArray(body?.items) || body.items.length > 50) {
+        return null;
+    }
+    const common = deliveryFields({
+        ...body,
+        sold_qty: '0',
+        sample_qty: '0',
+        replacement_qty: '0',
+        payment_amount: '1',
+        payment_method: 'cash'
+    }, today);
+    const payment = moneyValue(body.payment_amount);
+    if (!common || payment === null) {
+        return null;
+    }
+    const method = payment === '0.00' ? null : body.payment_method;
+    if (payment !== '0.00' && !['cash', 'upi'].includes(method)) {
+        return null;
+    }
+    const items = [];
+    const seen = new Set();
+    for (const item of body.items) {
+        if (!validId(item?.product_id) || seen.has(item.product_id)) {
+            return null;
+        }
+        const line = deliveryFields({
+            ...item,
+            customer_id: common.customerId,
+            agent_id: common.agentId,
+            entry_date: common.date,
+            request_id: common.requestId,
+            payment_amount: '0'
+        }, today);
+        if (!line) {
+            return null;
+        }
+        seen.add(item.product_id);
+        items.push({
+            productId: item.product_id,
+            sold: line.sold,
+            samples: line.samples,
+            replacements: line.replacements,
+            rate: line.rate,
+            total: line.total
+        });
+    }
+    if (!items.length && payment === '0.00') {
+        return null;
+    }
+    return {
+        customerId: common.customerId,
+        agentId: common.agentId,
+        date: common.date,
+        requestId: common.requestId,
+        items,
+        total: items.reduce((sum, item) => sum + item.total, 0),
+        payment,
+        method
+    };
+}
+
 module.exports = {
     deliveryFields,
+    multiDeliveryFields,
     toPaise
 };

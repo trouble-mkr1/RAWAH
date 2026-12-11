@@ -102,7 +102,7 @@ window.RawahCustomers = (() => {
                 if (customer.phone) {
                     card.append(element('span', customer.phone, 'muted'));
                 }
-                card.append(element('span', 'Rate: ' + money(customer.default_rate), 'muted'));
+                card.append(element('span', 'Grape rate: ' + (customer.default_rate == null ? 'Not set' : money(customer.default_rate)), 'muted'));
                 card.append(element('span', balance.label, 'customer-balance ' + balance.style));
                 if (!customer.is_active) {
                     card.append(element('span', 'Inactive shop', 'muted'));
@@ -135,7 +135,7 @@ window.RawahCustomers = (() => {
         get('customer-metrics').replaceChildren();
 
         addMetric('Current balance', balance.label, 'customer-balance ' + balance.style);
-        addMetric('Rate per bottle', money(customer.default_rate));
+        addMetric('Grape rate', customer.default_rate == null ? 'Not set' : money(customer.default_rate));
         addMetric('Recorded sales', money(customer.total_sales));
         addMetric('Recorded payments', money(customer.total_payments));
 
@@ -143,7 +143,7 @@ window.RawahCustomers = (() => {
         form.elements.shop_name.value = customer.shop_name;
         form.elements.phone.value = customer.phone || '';
         form.elements.address.value = customer.address || '';
-        form.elements.default_rate.value = customer.default_rate;
+        form.elements.default_rate.value = customer.default_rate ?? '';
         form.elements.is_active.checked = customer.is_active;
         get('customer-profile-content').hidden = false;
     }
@@ -158,7 +158,8 @@ window.RawahCustomers = (() => {
                 return false;
             }
             renderProfile(customer);
-            return true;
+            await window.RawahCustomerRates.load(id);
+            return id === state.customerId;
         } catch (error) {
             if (id === state.customerId && request === state.profileRequest) {
                 Rawah.showMessage(message, error.message, true);

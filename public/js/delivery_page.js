@@ -7,7 +7,8 @@ window.RawahDelivery = (() => {
         search: '',
         searchRequest: 0,
         pending: null,
-        saving: false
+        saving: false,
+        cards: []
     };
 
     function node(id) {
@@ -189,11 +190,9 @@ window.RawahDelivery = (() => {
         node('delivery-current-balance').textContent =
             'Current account · ' + balanceLabel(paise(shop.balance, true));
         node('delivery-quantity-area').hidden = !shop.is_active;
-        node('delivery-rate').disabled = !shop.is_active;
-        node('delivery-rate').value = shop.default_rate;
-        for (const key of ['sold', 'samples', 'replacements']) {
-            node('delivery-' + key).value = '0';
-        }
+        state.cards = [];
+        node('delivery-product-cards').replaceChildren();
+        node('delivery-add-product').disabled = false;
         node('delivery-paid').value = '0';
         node('delivery-cash').checked = true;
         node('delivery-upi').checked = false;
@@ -203,14 +202,148 @@ window.RawahDelivery = (() => {
         updatePreview();
     }
 
+    function productLabel(product) {
+        return product.name + ' · ' + product.bottle_ml + ' ml';
+    }
+
+    function refreshSelectors() {
+        for (const card of state.cards) {
+            const selected = card.select.value;
+            card.select.replaceChildren();
+            const placeholder = element('option', 'Select juice');
+            placeholder.value = '';
+            card.select.append(placeholder);
+            for (const product of state.options.products) {
+                const id = String(product.product_id);
+                if (state.cards.some(other => other !== card && other.select.value === id)) {
+                    continue;
+                }
+                const option = element('option', productLabel(product));
+                option.value = id;
+                card.select.append(option);
+            }
+            card.select.value = selected;
+        }
+        node('delivery-add-product').disabled = state.cards.length >=
+            Math.min(50, state.options.products.length);
+    }
+
+    function makeInput(type, min, max, step, value) {
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.inputMode = type;
+        input.min = min;
+        input.max = max;
+        input.step = step;
+        input.value = value;
+        input.addEventListener('input', updatePreview);
+        return input;
+    }
+
+    function addProduct() {
+        if (!state.shop?.is_active || state.cards.length >=
+            Math.min(50, state.options.products.length)) {
+            return;
+        }
+        const panel = element('section', '', 'panel delivery-product-card');
+        const heading = element('div', '', 'delivery-product-heading');
+        const remove = element('button', 'Remove', 'delivery-remove');
+        remove.type = 'button';
+        heading.append(element('h2', 'Product'), remove);
+        const select = document.createElement('select');
+        select.setAttribute('aria-label', 'Select juice');
+        const rate = makeInput('decimal', '0.01', '9999999999.99', '0.01', '');
+        rate.setAttribute('aria-label', 'Selling rate per bottle in rupees');
+        const card = { panel, select, rate, inputs: {} };
+        panel.append(heading, select, element('p', 'Selling rate per bottle (₹)',
+            'delivery-field-label'), rate);
+        for (const [key, label] of [
+            ['sold_qty', 'Bottles sold'],
+            ['sample_qty', 'Free samples (₹0)'],
+            ['replacement_qty', 'Replacements (₹0)']
+        ]) {
+            const row = element('div', '', 'delivery-counter-row');
+            const counter = element('div', '', 'delivery-counter');
+            const input = makeInput('numeric', '0', '2147483647', '1', '0');
+            input.setAttribute('aria-label', label);
+            card.inputs[key] = input;
+            const minus = element('button', '−', 'secondary');
+            const plus = element('button', '+', 'secondary');
+            for (const [button, change] of [[minus, -1n], [plus, 1n]]) {
+                button.type = 'button';
+                button.setAttribute('aria-label', (change < 0n ? 'Decrease ' : 'Increase ') + label);
+                button.addEventListener('click', () => {
+                    const value = (quantity(input.value) ?? 0n) + change;
+                    input.value = String(value < 0n ? 0n : value > 2147483647n ? 2147483647n : value);
+                    updatePreview();
+                });
+            }
+            counter.append(minus, input, plus);
+            row.append(element('span', label, 'delivery-field-label'), counter);
+            panel.append(row);
+        }
+        card.note = element('p', '', 'muted');
+        panel.append(card.note);
+        select.addEventListener('change', () => {
+            rate.value = state.shop.rates?.[select.value] ?? '';
+            refreshSelectors();
+            updatePreview();
+        });
+        remove.addEventListener('click', () => {
+            state.cards = state.cards.filter(item => item !== card);
+            panel.remove();
+            refreshSelectors();
+            updatePreview();
+        });
+        state.cards.push(card);
+        node('delivery-product-cards').append(panel);
+        refreshSelectors();
+        updatePreview();
+    }
+
     function readValues() {
-        return {
-            sold: quantity(node('delivery-sold').value),
-            samples: quantity(node('delivery-samples').value),
-            replacements: quantity(node('delivery-replacements').value),
-            rate: paise(node('delivery-rate').value),
-            payment: paise(node('delivery-paid').value)
-        };
+        const items = [];
+        let valid = true;
+        let total = 0n;
+        let sale = 0n;
+        const used = new Set();
+        for (const card of state.cards) {
+            const id = card.select.value;
+            const product = state.options.products.find(item => String(item.product_id) === id);
+            const sold = quantity(card.inputs.sold_qty.value);
+            const samples = quantity(card.inputs.sample_qty.value);
+            const replacements = quantity(card.inputs.replacement_qty.value);
+            const rate = paise(card.rate.value);
+            if (!product || used.has(id) || sold === null || samples === null || replacements === null) {
+                valid = false;
+                card.note.textContent = 'Select a juice and enter valid quantities.';
+                continue;
+            }
+            used.add(id);
+            const count = sold + samples + replacements;
+            const after = BigInt(product.available_bottles) - count;
+            if (count > 0n && (rate === null || rate <= 0n || sold * rate > 9999999999999999n)) {
+                valid = false;
+            }
+            if (after < 0n) {
+                valid = false;
+            }
+            card.note.textContent = 'Available: ' + product.available_bottles +
+                ' · After entry: ' + after + ' bottles';
+            card.note.className = after < 0n ? 'delivery-invalid' : 'muted';
+            total += count;
+            sale += sold * (rate ?? 0n);
+            if (count > 0n) {
+                items.push({
+                    product_id: id,
+                    sold_qty: String(sold),
+                    sample_qty: String(samples),
+                    replacement_qty: String(replacements),
+                    rate: card.rate.value
+                });
+            }
+        }
+        return { items, total, sale, valid, payment: paise(node('delivery-paid').value) };
     }
 
     function updatePreview() {
@@ -218,34 +351,27 @@ window.RawahDelivery = (() => {
             return false;
         }
         const values = readValues();
-        const currentStock = BigInt(state.options.available_bottles);
-        node('delivery-current-stock').textContent = currentStock.toLocaleString('en-IN');
         node('delivery-method').hidden = !(values.payment > 0n);
-
-        const validQuantities = values.sold !== null && values.samples !== null &&
-            values.replacements !== null;
-        const total = validQuantities ? values.sold + values.samples + values.replacements : null;
-        const validRate = total === 0n || values.rate > 0n;
-        const sale = validQuantities && validRate
-            ? values.sold * (values.rate ?? 0n) : null;
-        const stockAfter = total === null ? null : currentStock - total;
-        const balance = paise(state.shop.balance, true);
-        const newBalance = sale === null || values.payment === null
-            ? null : balance + sale - values.payment;
-
-        node('delivery-total-qty').textContent = total === null ? '—' : total.toLocaleString('en-IN');
-        node('delivery-stock-after').textContent = stockAfter === null
-            ? '—' : stockAfter.toLocaleString('en-IN');
-        node('delivery-stock-after').className = stockAfter < 0n ? 'delivery-invalid' : '';
-        node('delivery-sale-amount').textContent = sale === null ? '—' : money(sale);
+        node('delivery-total-qty').textContent = values.total.toLocaleString('en-IN');
+        const summary = node('delivery-product-summary');
+        summary.replaceChildren();
+        for (const item of values.items) {
+            const product = state.options.products.find(p => String(p.product_id) === item.product_id);
+            const count = BigInt(item.sold_qty) + BigInt(item.sample_qty) + BigInt(item.replacement_qty);
+            const row = element('div', '', 'delivery-product-summary-row');
+            row.append(element('span', productLabel(product)),
+                element('strong', product.available_bottles + ' stock · ' + count + ' out · ' +
+                    (BigInt(product.available_bottles) - count) + ' left'));
+            summary.append(row);
+        }
+        node('delivery-sale-amount').textContent = values.valid ? money(values.sale) : '—';
         node('delivery-payment-preview').textContent = values.payment === null ? '—' : money(values.payment);
-        node('delivery-balance-after').textContent = newBalance === null
-            ? '—' : balanceLabel(newBalance);
-        node('delivery-balance-after').className = newBalance > 0n ? 'delivery-invalid' : '';
-
-        return validQuantities && validRate && values.payment !== null &&
-            (total > 0n || values.payment > 0n) &&
-            (state.shop.is_active || total === 0n);
+        const balance = paise(state.shop.balance, true);
+        const next = !values.valid || values.payment === null ? null : balance + values.sale - values.payment;
+        node('delivery-balance-after').textContent = next === null ? '—' : balanceLabel(next);
+        node('delivery-balance-after').className = next > 0n ? 'delivery-invalid' : '';
+        return values.valid && values.payment !== null &&
+            (values.total > 0n || values.payment > 0n) && (state.shop.is_active || values.total === 0n);
     }
 
     function renderReceipt(result) {
@@ -253,15 +379,16 @@ window.RawahDelivery = (() => {
         details.replaceChildren();
         const lines = [
             result.shop_name + ' · ' + result.entry_date,
-            'Delivered / collected by: ' + result.agent_name,
-            'Sold: ' + result.sold_qty + ' · Samples: ' + result.sample_qty +
-                ' · Replacements: ' + result.replacement_qty,
-            'Sale: ' + money(paise(result.sale_amount, true)),
+            'Delivered / collected by: ' + result.agent_name
+        ];
+        for (const item of result.items) {
+            lines.push(item.name + ' · ' + item.bottle_ml + ' ml: Sold ' + item.sold_qty +
+                ' · Samples ' + item.sample_qty + ' · Replacements ' + item.replacement_qty);
+        }
+        lines.push('Sale: ' + money(paise(result.sale_amount, true)),
             'Payment: ' + money(paise(result.payment_amount, true)) +
                 (result.payment_method ? ' (' + result.payment_method.toUpperCase() + ')' : ''),
-            'Balance after entry: ' + balanceLabel(paise(result.balance, true)),
-            'Stock after entry: ' + BigInt(result.available_bottles).toLocaleString('en-IN') + ' bottles'
-        ];
+            'Balance after entry: ' + balanceLabel(paise(result.balance, true)));
         if (result.delivery_id) {
             lines.push('Delivery #' + result.delivery_id);
         }
@@ -350,7 +477,7 @@ window.RawahDelivery = (() => {
         const message = node('delivery-form-message');
         if (!updatePreview()) {
             Rawah.showMessage(message,
-                'Enter valid quantities and a positive selling rate, or a positive payment.', true);
+                'Check juice, selling rate, quantities and stock, or remove product cards for a payment-only visit.', true);
             return;
         }
         try {
@@ -359,10 +486,7 @@ window.RawahDelivery = (() => {
                 customer_id: String(state.shop.id),
                 agent_id: node('delivery-agent').value,
                 entry_date: node('delivery-date').value,
-                sold_qty: node('delivery-sold').value,
-                sample_qty: node('delivery-samples').value,
-                replacement_qty: node('delivery-replacements').value,
-                rate: node('delivery-rate').value,
+                items: readValues().items,
                 payment_amount: node('delivery-paid').value,
                 payment_method: node('delivery-upi').checked ? 'upi' : 'cash'
             });
@@ -370,18 +494,6 @@ window.RawahDelivery = (() => {
         } catch (error) {
             Rawah.showMessage(message, error.message, true);
         }
-    }
-
-    function bindCounter(key) {
-        const input = node('delivery-' + key);
-        for (const [suffix, change] of [['minus', -1n], ['plus', 1n]]) {
-            node(key + '-' + suffix).addEventListener('click', () => {
-                const value = (quantity(input.value) ?? 0n) + change;
-                input.value = String(value < 0n ? 0n : value > 2147483647n ? 2147483647n : value);
-                updatePreview();
-            });
-        }
-        input.addEventListener('input', updatePreview);
     }
 
     async function init() {
@@ -399,10 +511,7 @@ window.RawahDelivery = (() => {
             node('delivery-shop-directory').hidden = false;
             return loadShops(state.page);
         });
-        for (const key of ['sold', 'samples', 'replacements']) {
-            bindCounter(key);
-        }
-        node('delivery-rate').addEventListener('input', updatePreview);
+        node('delivery-add-product').addEventListener('click', addProduct);
         node('delivery-paid').addEventListener('input', updatePreview);
         node('delivery-form').addEventListener('submit', submit);
         node('delivery-retry').addEventListener('click', sendPending);

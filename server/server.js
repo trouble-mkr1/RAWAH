@@ -34,7 +34,13 @@ function configure() {
     }));
     // Only public CSS, JS and images are served statically; HTML pages stay private.
     for (const folder of ['css', 'js', 'images']) {
-        app.use('/' + folder, express.static(path.join(publicDir, folder)));
+        app.use('/' + folder, express.static(path.join(publicDir, folder), {
+            setHeaders(res) {
+                if (folder !== 'images') {
+                    res.setHeader('Cache-Control', 'no-cache');
+                }
+            }
+        }));
     }
     app.use(express.json({ limit: '32kb' }));
     app.use(session({
@@ -61,9 +67,11 @@ function configure() {
     app.use(loadUser);
     app.use('/api/auth', require('./routes/auth'));
     app.use('/api/users', require('./routes/users'));
+    app.use('/api/customer-rates', require('./routes/customer_rates_backend'));
     app.use('/api/customers', require('./routes/customers'));
     app.use('/api/stock', require('./routes/stock'));
     app.use('/api/delivery', require('./routes/delivery_backend'));
+    app.use('/api/product-catalog', require('./routes/product_catalog_backend'));
     app.get('/', (req, res) => res.redirect(req.user ? landingPage(req.user) : '/login'));
     app.get('/login', (req, res) => {
         if (req.user) {
@@ -108,6 +116,10 @@ async function startServer() {
         await pool.query('SELECT 1 FROM users LIMIT 1');
         await pool.query('SELECT 1 FROM user_sessions LIMIT 1');
         await pool.query('SELECT 1 FROM delivery_requests LIMIT 1');
+        await pool.query('SELECT 1 FROM products LIMIT 1');
+        await pool.query('SELECT 1 FROM product_materials LIMIT 1');
+        await pool.query('SELECT 1 FROM product_current_stock LIMIT 1');
+        await pool.query('SELECT 1 FROM customer_product_prices LIMIT 1');
         console.log('PostgreSQL connected successfully');
         app.listen(PORT, () => console.log('Server running at http://localhost:' + PORT));
     } catch (error) {

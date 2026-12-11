@@ -2,7 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { requirePermission, requireCsrf } = require('../middleware/auth');
 const { businessToday, pageNumber } = require('../customer-validation');
-const { deliveryFields } = require('../delivery_validation');
+const { multiDeliveryFields } = require('../delivery_validation');
 const { canAssignAgent, canRecordFor } = require('../delivery_access');
 const { DeliveryError, recordDelivery } = require('../delivery_service');
 const { StockError } = require('../stock-service');
@@ -15,7 +15,7 @@ router.use(requirePermission('delivery'));
 
 router.get('/options', async (req, res, next) => {
     try {
-        const stock = await pool.query('SELECT available_bottles FROM current_stock');
+        const stock = await pool.query('SELECT * FROM product_current_stock ORDER BY legacy_grape DESC, name, product_id');
         const assign = canAssignAgent(req.user);
         let agents = [{ id: req.user.id, full_name: req.user.full_name }];
 
@@ -36,7 +36,7 @@ router.get('/options', async (req, res, next) => {
 
         res.json({
             today: businessToday(),
-            available_bottles: stock.rows[0].available_bottles,
+            products: stock.rows,
             agents,
             can_assign: assign
         });
@@ -57,7 +57,10 @@ router.get('/shops', async (req, res, next) => {
         // Only the fields needed to make a delivery or collect a payment.
         const result = await pool.query(
             `SELECT c.id, c.shop_name, c.phone, c.address,
-                    c.default_rate, c.is_active, b.balance
+                    c.default_rate, c.is_active, b.balance,
+                    (SELECT jsonb_object_agg(r.product_id::text, r.rate::text)
+                     FROM customer_product_prices r
+                     WHERE r.customer_id = c.id AND r.rate IS NOT NULL) AS rates
              FROM customers c
              JOIN customer_balances b ON b.customer_id = c.id
              WHERE strpos(lower(c.shop_name), lower($1)) > 0
@@ -79,7 +82,7 @@ router.get('/shops', async (req, res, next) => {
 });
 
 router.post('/', requireCsrf, async (req, res, next) => {
-    const fields = deliveryFields(req.body, businessToday());
+    const fields = multiDeliveryFields(req.body, businessToday());
 
     if (!fields) {
         return res.status(400).json({
