@@ -1,4 +1,4 @@
-const { moneyValue, validDate, validID, validMonth, pageNumber } = require('./customer-validation');
+const { moneyValue, validDate, validId, validMonth, pageNumber } = require('./customer-validation');
 
 const SHARED_CATEGORIES = ['water', 'gas', 'electricity', 'extra'];
 const OPERATING_CATEGORIES = ['salary', 'rent', 'food'];

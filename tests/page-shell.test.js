@@ -39,7 +39,7 @@ function makeNode(hidden = false) {
 async function openPage(pagePath, permissions = null, loseFirstSave = false) {
     const html = source('server/views/app.html');
     const nodes = new Map();
-    for (const match of html.matchAll(/<[^>]+\bid="([^"]+)"[^>]*>/g)) {
+    for (const match of html.matchAll(/<[^>]+\sid\s*=\s*"([^"]+)"[^>]*>/g)) {
         assert.equal(nodes.has(match[1]), false, 'Duplicate ID: ' + match[1]);
         nodes.set(match[1], makeNode(/\bhidden\b/.test(match[0])));
     }
@@ -217,7 +217,7 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
     };
     sandbox.window = sandbox;
     vm.createContext(sandbox);
-    for (const match of html.matchAll(/<script\b[^>]*src="(\/js\/[^"]+)"[^>]*>/g)) {
+    for (const match of html.matchAll(/<script\b[^>]*\ssrc\s*=\s*"(\/js\/[^"]+)"[^>]*>/g)) {
         vm.runInContext(source('public' + match[1]), sandbox);
     }
     await vm.runInContext('initialize()', sandbox);
