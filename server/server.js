@@ -72,6 +72,8 @@ function configure() {
     app.use('/api/stock', require('./routes/stock'));
     app.use('/api/delivery', require('./routes/delivery_backend'));
     app.use('/api/product-catalog', require('./routes/product_catalog_backend'));
+    app.use('/api/production-expenses', require('./routes/production_expenses_backend'));
+    app.use('/api/operating-expenses', require('./routes/operating_expenses_backend'));
     app.get('/', (req, res) => res.redirect(req.user ? landingPage(req.user) : '/login'));
     app.get('/login', (req, res) => {
         if (req.user) {
@@ -120,6 +122,7 @@ async function startServer() {
         await pool.query('SELECT 1 FROM product_materials LIMIT 1');
         await pool.query('SELECT 1 FROM product_current_stock LIMIT 1');
         await pool.query('SELECT 1 FROM customer_product_prices LIMIT 1');
+        await pool.query('SELECT product_id, material_id FROM production_expenses LIMIT 1');
         console.log('PostgreSQL connected successfully');
         app.listen(PORT, () => console.log('Server running at http://localhost:' + PORT));
     } catch (error) {

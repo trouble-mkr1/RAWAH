@@ -1,4 +1,4 @@
-# RAWAH Enterprises — Phase 5B
+# RAWAH Enterprises — Phase 6
 
 Mobile-first, multi-product juice production, sales and accounts management.
 Products and materials are configured in Production Cost. Grape Juice (220 ml)
@@ -10,8 +10,8 @@ bottle sizes and materials.
 Use your existing `dev` or `noob-developer` branch; sync with `main`.
 Keep `.env`, `.git`, `node_modules`, existing database and other source files.
 Resolve any pending delivery retries and stop all app instances before backing
-up the database and applying the Phase 5B replacement files and migration.
-See `PHASE_5B_GUIDE.md` in the package. Do not rerun `schema.sql` on an existing
+up the database and applying the Phase 6 files and migration.
+See `PHASE_6_GUIDE.md` in the package. Do not rerun `schema.sql` on an existing
 installation. No new npm dependencies.
 
 ## Fresh installation
@@ -20,7 +20,8 @@ installation. No new npm dependencies.
 2. Create an empty PostgreSQL database named `rawah_enterprises`.
 3. Run `database/schema.sql`, then `database/phase_5_delivery_migration.sql`,
    `database/phase_5a_product_catalog.sql`, and
-   `database/phase_5b_multi_product.sql` in that order, once each.
+   `database/phase_5b_multi_product.sql`, then `database/phase_6_expenses.sql`
+   in that order, once each.
 4. Create `.env` from `.env.example` using local database credentials and a
    random `SESSION_SECRET`. Do not commit `.env`.
 5. Run `npm run create-manager` (minimum 8 characters, maximum 72 UTF-8 bytes).
@@ -59,7 +60,16 @@ are checked before commit, including backdated movements. One failed line
 rolls back the whole delivery, payment and request confirmation. Retrying the
 same normalized request ID returns the original result.
 
-Actual production and operating expense entry, printable mixed-product
-billing, financial Dashboard metrics, monthly analysis, password recovery
-and deployment hardening remain later phases. Automated tests simulate the
+## Production and operating expenses
+
+Production Cost supports both per-product materials and shared electricity,
+water, gas and Extra. Shared expenses are recorded once and not allocated to
+individual products. Equipment is flagged separately within Extra. Historical
+material labels and recorded amounts are preserved. Salary, Rent & Food records
+actual payments, including partial salary payments, with employee administration
+and monthly histories. Each expense stores the authenticated recorder.
+
+Printable mixed-product billing, financial Dashboard metrics, monthly analysis,
+password recovery and deployment hardening remain later phases. Expense entries
+are append-only in this version; verify before entering real records. Automated tests simulate the
 PostgreSQL database; real database/phone acceptance testing is required.

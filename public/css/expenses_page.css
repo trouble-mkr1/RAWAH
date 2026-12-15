@@ -1,0 +1,78 @@
+.expense-field {
+    display: block;
+    margin: .8rem 0 .4rem;
+}
+
+.expense-field select,
+.expense-field textarea,
+.expense-history select {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    padding: .65rem .8rem;
+    border: 1px solid #b8c8bc;
+    border-radius: 10px;
+    background: white;
+    color: var(--ink);
+    font: inherit;
+    font-size: 16px;
+}
+
+.expense-field textarea {
+    resize: vertical;
+}
+
+.expense-form-details {
+    border-top: 1px solid var(--border);
+    margin-top: .6rem;
+    padding-top: .4rem;
+}
+
+.expense-form-details button,
+#operating-expense-form button,
+#expense-employee-form button {
+    margin-top: .8rem;
+}
+
+.expense-totals {
+    background: var(--bg);
+    padding: .8rem;
+    border-radius: 10px;
+    margin: 1rem 0;
+}
+
+.expense-total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: .3rem .8rem;
+    padding: .35rem 0;
+}
+
+.expense-total-row strong {
+    overflow-wrap: anywhere;
+}
+
+.expense-entry {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: .8rem;
+    margin: .65rem 0;
+}
+
+.expense-entry p {
+    margin: .25rem 0;
+}
+
+.expense-pagination {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .8rem;
+}
+
+.expense-pagination button {
+    padding: .6rem .4rem;
+}

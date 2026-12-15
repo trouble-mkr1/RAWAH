@@ -13,7 +13,8 @@ function cleanName(value) {
 
 function materialName(value) {
     const name = cleanName(value);
-    return name && name.toLowerCase() !== 'extra' ? name : null;
+    const reserved = ['extra', 'water', 'gas', 'electricity'];
+    return name && !reserved.includes(name.toLowerCase()) ? name : null;
 }
 
 function productFields(body) {

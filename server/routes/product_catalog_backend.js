@@ -49,7 +49,7 @@ router.post('/', requireCsrf, async (req, res, next) => {
     const fields = productFields(req.body);
     if (!fields) {
         return res.status(400).json({
-            error: 'Enter a product name, bottle size and 1–30 unique materials.'
+            error: 'Enter a product name, bottle size and 1-30 unique materials. Water, gas, electricity and extra are reserved'
         });
     }
 
@@ -107,7 +107,7 @@ router.post('/:productId/materials', requireCsrf, async (req, res, next) => {
     const name = materialName(req.body?.name);
 
     if (!validId(productId) || !name) {
-        return res.status(400).json({ error: 'Enter a valid material name.' });
+        return res.status(400).json({ error: 'Enter a material name other than water, gas, electricity or extra.' });
     }
 
     try {
@@ -143,7 +143,7 @@ router.patch(
 
         if (!validId(productId) || !validId(materialId) || !fields) {
             return res.status(400).json({
-                error: 'Enter a valid material name and active status.'
+                error: 'Enter a valid material name and active status. Shared utilities are reserved'
             });
         }
 

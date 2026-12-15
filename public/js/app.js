@@ -109,7 +109,10 @@ async function initialize() {
         await window.RawahCustomers.init();
     } else if (page.path === '/production-cost') {
         document.getElementById('product-catalog-section').hidden = false;
-        await window.RawahProductCatalog.init();
+        await window.RawahProductionExpenses.init();
+    } else if (page.path === '/salary-expenses') {
+        document.getElementById('operating-expense-section').hidden = false;
+        await window.RawahOperatingExpenses.init();
     } else if (page.path === '/users') {
         document.getElementById('users-section').hidden = false;
         await window.RawahUsers.init();
