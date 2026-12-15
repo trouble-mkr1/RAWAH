@@ -10,6 +10,7 @@
         <link rel="stylesheet" href="/css/stock.css">
         <link rel="stylesheet" href="/css/delivery_page.css">
         <link rel="stylesheet" href="/css/product_catalog_page.css">
+        <link rel="stylesheet" href="/css/expenses_page.css">
 
         <script src="/js/app.js" defer></script>
         <script src="/js/customers.js" defer></script>
@@ -18,7 +19,10 @@
         <script src="/js/stock.js" defer></script>
         <script src="/js/dashboard_stock_summary.js" defer></script>
         <script src="/js/delivery_page.js" defer></script>
+        <script src="/js/expense_ui.js" defer></script>
         <script src="/js/product_catalog_page.js" defer></script>
+        <script src="/js/production_expenses_page.js" defer></script>
+        <script src="/js/operating_expenses_page.js" defer></script>
     </head>
     <body>
         <header class="topbar">
@@ -387,7 +391,7 @@
                     </p>
                     <p class="message">
                         Products are available in production, stock and Line Sales.
-                        Expense recording will be enabled in Phase 6.
+                        Record expenses under each product or the shared section.
                     </p>
                     <details id="create-product-details">
                         <summary class="catalog-summary">+ Create new product</summary>
@@ -408,7 +412,8 @@
                                 placeholder="Watermelon&#10;Sugar&#10;Bottles"></textarea>
                             <p class="muted">
                                 Extra is added automatically for miscellaneous
-                                expenses. Add other materials as needed.
+                                expenses. Electricity, water and gas are shared;
+                                do not add them to individual products.
                             </p>
                             <button type="submit" class="primary">
                                 Create product
@@ -420,7 +425,70 @@
                 </div>
                 <p id="product-catalog-message"
                     class="message" role="status" hidden></p>
+                <div class = "panel">
+                    <h2>Shared Production Expenses</h2>
+                    <p class = "muted">
+                        Record electricity, water, gas and shared extra purchases once.
+                        These costs are not assigned to any individual juice.
+                    </p>
+                    <div id = "shared-expense-form"></div>
+                </div>
                 <div id="product-cards"></div>
+                <div class="panel expense-history">
+                    <h2>Production expense history</h2>
+                    <label for="production-expense-month">Month</label>
+                    <input id="production-expense-month" type="month">
+                    <label for="production-expense-filter">Show expenses for</label>
+                    <select id="production-expense-filter"></select>
+                    <button id="production-expense-refresh" type="button" class="secondary">
+                        Refresh history
+                    </button>
+                    <div id="production-expense-totals" class="expense-totals"></div>
+                    <p id="production-expense-history-message" class="message" role="status" hidden></p>
+                    <div id="production-expense-entries"></div>
+                    <div class="expense-pagination">
+                        <button id="production-expense-previous" type="button" class="secondary">Previous</button>
+                        <span id="production-expense-page">Page 1</span>
+                        <button id="production-expense-next" type="button" class="secondary">Next</button>
+                    </div>
+                </div>
+            </section>
+
+            <section id="operating-expense-section" hidden>
+                <div class="panel">
+                    <h2>Record salary, rent or food</h2>
+                    <p class="muted">Record each payment on the day it was made, including part payments.</p>
+                    <form id="operating-expense-form"></form>
+                </div>
+                <div class="panel">
+                    <details>
+                        <summary class="catalog-summary">Manage employees</summary>
+                        <p class="muted">Employees are salary recipients, not website login accounts.</p>
+                        <form id="expense-employee-form">
+                            <label for="expense-employee-name">Employee name</label>
+                            <input id="expense-employee-name" maxlength="100" required>
+                            <button id="expense-employee-save" type="submit" class="primary">Add employee</button>
+                            <p id="expense-employee-message" class="message" role="status" hidden></p>
+                        </form>
+                        <div id="expense-employee-list"></div>
+                    </details>
+                </div>
+                <div class="panel expense-history">
+                    <h2>Operating expense history</h2>
+                    <label for="operating-expense-month">Month</label>
+                    <input id="operating-expense-month" type="month">
+                    <button id="operating-expense-refresh" type="button" class="secondary">Refresh history</button>
+                    <div id="operating-expense-totals" class="expense-totals"></div>
+                    <h2>Salary paid by employee</h2>
+                    <div id="expense-salary-totals" class="expense-totals"></div>
+                    <p id="operating-expense-history-message" class="message" role="status" hidden></p>
+                    <div id="operating-expense-entries"></div>
+                    <div class="expense-pagination">
+                        <button id="operating-expense-previous" type="button" class="secondary">Previous</button>
+                        <span id="operating-expense-page">Page 1</span>
+                        <button id="operating-expense-next" type="button" class="secondary">Next</button>
+                    </div>
+                </div>
             </section>
 
             <section id="users-section" hidden>

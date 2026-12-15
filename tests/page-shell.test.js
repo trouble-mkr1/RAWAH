@@ -176,6 +176,22 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                         ]
                     }]
                 };
+            } else if (url === '/api/production-expenses' && options.method === 'POST') {
+                savedBodies.push(JSON.parse(options.body));
+                data = { id: '11' };
+            } else if (url.startsWith('/api/production-expenses?')) {
+                data = { totals: { total: '1000.00', ordinary: '1000.00', equipment: '0' },
+                    page: 1, has_more: false, entries: [{ category: 'electricity',
+                        amount: '1000.00', expense_date: '2026-12-01', recorded_by_name: 'Test User' }] };
+            } else if (url === '/api/operating-expenses/employees') {
+                data = { employees: [{ id: '3', full_name: 'Worker', is_active: true }] };
+            } else if (url === '/api/operating-expenses' && options.method === 'POST') {
+                savedBodies.push(JSON.parse(options.body));
+                data = { id: '12' };
+            } else if (url.startsWith('/api/operating-expenses?')) {
+                data = { totals: { total: '2000', salary: '2000', rent: '0', food: '0' },
+                    salaries: [{ full_name: 'Worker', amount: '2000' }],
+                    page: 1, has_more: false, entries: [] };
             } else if (url === '/api/users') {
                 data = [];
             } else if (url.startsWith('/api/customers?')) {
@@ -352,4 +368,43 @@ test('payment-only visit starts with no products and submits an empty item array
     await nodes.get('delivery-form').listeners.submit({ preventDefault() {} });
     assert.deepEqual(savedBodies[0].items, []);
     assert.equal(savedBodies[0].payment_amount, '50');
+});
+
+
+test('production cost records shared utilities and product materials separately', async () => {
+    const { nodes, savedBodies, requests } = await openPage('/production-cost', ['production_cost']);
+    assert.ok(requests.some(url => url.startsWith('/api/production-expenses?')));
+    const sharedForm = nodes.get('shared-expense-form').children[0].children[1];
+    assert.equal(sharedForm.children[0].children[0].value, 'electricity');
+    sharedForm.children[2].children[0].value = '1000.00';
+    await sharedForm.listeners.submit({ preventDefault() {} });
+    assert.equal(savedBodies[0].scope, 'shared');
+    assert.equal(savedBodies[0].category, 'electricity');
+    assert.equal(savedBodies[0].amount, '1000.00');
+    const productForm = nodes.get('product-cards').children[0].children[3].children[1];
+    productForm.children[2].children[0].value = '50.00';
+    await productForm.listeners.submit({ preventDefault() {} });
+    assert.equal(savedBodies[1].scope, 'product');
+    assert.equal(savedBodies[1].product_id, '1');
+    assert.equal(savedBodies[1].material_id, '1');
+    assert.equal(nodes.get('production-expense-filter').value, '1');
+});
+
+test('operating expense page saves salary and rent with correct employee rules', async () => {
+    const { nodes, savedBodies } = await openPage('/salary-expenses', ['salary_expenses']);
+    assert.equal(nodes.get('operating-expense-section').hidden, false);
+    assert.equal(nodes.get('product-catalog-section').hidden, true);
+    const form = nodes.get('operating-expense-form');
+    form.children[1].children[0].value = '3';
+    form.children[3].children[0].value = '2000';
+    await form.listeners.submit({ preventDefault() {} });
+    assert.equal(savedBodies[0].category, 'salary');
+    assert.equal(savedBodies[0].employee_id, '3');
+    form.children[0].children[0].value = 'rent';
+    form.children[0].children[0].listeners.change();
+    assert.equal(form.children[1].hidden, true);
+    form.children[3].children[0].value = '3000';
+    await form.listeners.submit({ preventDefault() {} });
+    assert.equal(savedBodies[1].category, 'rent');
+    assert.equal(savedBodies[1].employee_id, null);
 });

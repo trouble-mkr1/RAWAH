@@ -1,4 +1,4 @@
-// Product catalog setup. Business transactions are enabled in the next batch.
+// Product catalogue and material setup. Expense forms are supplied by Phase 6.
 window.RawahProductCatalog = (() => {
     const endpoint = '/api/product-catalog';
 
@@ -125,7 +125,7 @@ window.RawahProductCatalog = (() => {
         card.append(element(
             'p',
             String(product.bottle_ml) + ' ml' +
-                (product.legacy_grape ? ' · Existing product' : ' · Catalog only'),
+                (product.legacy_grape ? ' · Existing product' : ''),
             'muted'
         ));
 
@@ -133,12 +133,14 @@ window.RawahProductCatalog = (() => {
         details.open = product.id === openProduct;
         details.append(element(
             'summary',
-            'Production materials (' + product.materials.length + ')',
+            'Manage production materials',
             'catalog-summary'
         ));
 
         for (const material of product.materials) {
-            details.append(renderMaterial(product, material));
+            if (!window.RawahProductionExpenses.isSharedUtility(material)) {
+                details.append(renderMaterial(product, material));
+            }
         }
 
         const form = element('form', '', 'catalog-add-material');
@@ -160,7 +162,7 @@ window.RawahProductCatalog = (() => {
         });
 
         details.append(form);
-        card.append(details);
+        card.append(details, window.RawahProductionExpenses.expenseForm(product));
         return card;
     }
 
@@ -168,6 +170,7 @@ window.RawahProductCatalog = (() => {
         const data = await Rawah.api(endpoint);
         const cards = node('product-cards');
         cards.replaceChildren();
+        window.RawahProductionExpenses.syncProducts(data.products);
 
         for (const product of data.products) {
             cards.append(renderProduct(product, openProduct));
@@ -201,7 +204,7 @@ window.RawahProductCatalog = (() => {
             form.reset();
             node('create-product-details').open = false;
             await loadProducts(result.id);
-            message('Product created. Stock and delivery support is pending.');
+            message('Product created. It is available in stock, sales and expenses.');
         });
 
         await loadProducts();
