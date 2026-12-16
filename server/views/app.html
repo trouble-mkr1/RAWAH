@@ -11,6 +11,7 @@
         <link rel="stylesheet" href="/css/delivery_page.css">
         <link rel="stylesheet" href="/css/product_catalog_page.css">
         <link rel="stylesheet" href="/css/expenses_page.css">
+        <link rel="stylesheet" href="/css/billing_page.css">
 
         <script src="/js/app.js" defer></script>
         <script src="/js/customers.js" defer></script>
@@ -23,6 +24,8 @@
         <script src="/js/product_catalog_page.js" defer></script>
         <script src="/js/production_expenses_page.js" defer></script>
         <script src="/js/operating_expenses_page.js" defer></script>
+        <script src="/js/billing_format.js" defer></script>
+        <script src="/js/billing_page.js" defer></script>
     </head>
     <body>
         <header class="topbar">
@@ -148,13 +151,43 @@
                 </div>
             </section>
 
+            <section id="billing-section" hidden>
+                <div class="panel">
+                    <h2>Delivery bills</h2>
+                    <p class="muted">
+                        Search saved deliveries and reprint their original bills.
+                        Payment-only visits do not generate a goods bill.
+                    </p>
+                    <form id="billing-search-form">
+                        <label for="billing-search">Shop, bill number, area or agent</label>
+                        <input id="billing-search" type="search" maxlength="150"
+                            placeholder="Search bills">
+                        <label for="billing-month">Delivery month</label>
+                        <input id="billing-month" type="month">
+                        <div class="bill-list-actions">
+                            <button type="submit" class="primary">Search</button>
+                            <button type="button" id="billing-all-months" class="secondary">
+                                Search all months
+                            </button>
+                        </div>
+                    </form>
+                    <p id="billing-message" class="message" role="status" hidden></p>
+                    <div id="billing-list"></div>
+                    <div class="bill-pagination">
+                        <button type="button" id="billing-prev" class="secondary">Previous</button>
+                        <span id="billing-page-number">Page 1</span>
+                        <button type="button" id="billing-next" class="secondary">Next</button>
+                    </div>
+                </div>
+            </section>
+
             <section id="placeholder" class="panel" hidden>
                 <h2>Module ready for development</h2>
                 <p>This page is protected. Its business functions will be implemented in the next development phases.</p>
             </section>
 
             <section id="delivery-section" hidden>
-                <p class="muted">Grape Juice · 220 ml</p>
+                <p class="muted">Record a delivery or collect a shop payment.</p>
                 <p id="delivery-message" class="message" role="status" hidden></p>
 
                 <div id="delivery-pending-panel" class="panel" hidden>
@@ -172,7 +205,6 @@
                 <div id="delivery-result" class="panel" role="status" hidden>
                     <h2>Entry recorded</h2>
                     <div id="delivery-result-details"></div>
-                    <p class="muted">Full printable bills will be added in Phase 7.</p>
                 </div>
 
                 <div id="delivery-shop-directory">

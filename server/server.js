@@ -6,7 +6,7 @@ const helmet = require('helmet');
 const path = require('node:path');
 const pool = require('./db');
 const { loadUser, sameOrigin } = require('./middleware/auth');
-const { PAGES, canOpen, landingPage } = require('./permissions');
+const { PAGES, canOpen, landingPage, hasPermission } = require('./permissions');
 const app = express();
 const PORT = Number(process.env.PORT || 3001);
 const production = process.env.NODE_ENV === 'production';
@@ -72,6 +72,7 @@ function configure() {
     app.use('/api/stock', require('./routes/stock'));
     app.use('/api/delivery', require('./routes/delivery_backend'));
     app.use('/api/product-catalog', require('./routes/product_catalog_backend'));
+    app.use('/api/billing', require('./routes/billing_backend'));;
     app.use('/api/production-expenses', require('./routes/production_expenses_backend'));
     app.use('/api/operating-expenses', require('./routes/operating_expenses_backend'));
     app.get('/', (req, res) => res.redirect(req.user ? landingPage(req.user) : '/login'));
@@ -92,6 +93,17 @@ function configure() {
             res.sendFile(path.join(viewsDir, 'app.html'));
         });
     }
+    // This is only a private HTML shell. The bill API checks visit ownership.
+    app.get('/bill/:id', (req, res) => {
+        if (!req.user) {
+            return res.redirect('/login');
+        }
+        if (!hasPermission(req.user, 'billing') && !hasPermission(req.user, 'delivery')) {
+            return res.status(403).sendFile(path.join(viewsDir, 'restricted.html'));
+        }
+        res.sendFile(path.join(viewsDir, 'bill.html'));
+    });
+
     app.get('/restricted', (req, res) => {
         if (!req.user) {
             return res.redirect('/login');

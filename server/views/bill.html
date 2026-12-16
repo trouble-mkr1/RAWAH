@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <meta name="theme-color" content="#052012">
+        <title>Delivery bill | RAWAH</title>
+        <link rel="stylesheet" href="/css/style.css">
+        <link rel="stylesheet" href="/css/billing_page.css">
+        <script src="/js/billing_format.js" defer></script>
+        <script src="/js/bill_print_page.js" defer></script>
+    </head>
+    <body class="bill-print-page">
+        <main class="bill-workspace">
+            <div class="bill-controls">
+                <a id="bill-back" href="/" class="secondary link-button">
+                    Return to workspace
+                </a>
+                <button id="bill-print" type="button" class="primary" disabled>
+                    Print / Save as PDF
+                </button>
+                <p class="muted">
+                    Use your phone's print dialog to save a PDF, then share it
+                    with the shop if needed.
+                </p>
+            </div>
+            <p id="bill-message" class="message" role="status">Loading bill...</p>
+            <article id="bill-document" class="bill-document" hidden>
+                <header class="bill-heading">
+                    <img src="/images/rawah-logo.webp" alt="RAWAH Juice">
+                    <h1>RAWAH ENTERPRISES</h1>
+                    <p>DELIVERY BILL</p>
+                </header>
+                <dl class="bill-meta">
+                    <div><dt>Bill no.</dt><dd id="bill-number"></dd></div>
+                    <div><dt>Delivery date</dt><dd id="bill-date"></dd></div>
+                </dl>
+                <section class="bill-recipient">
+                    <h2>Delivered to</h2>
+                    <p id="bill-shop"></p>
+                    <p id="bill-address"></p>
+                </section>
+                <table class="bill-items">
+                    <thead>
+                        <tr>
+                            <th scope="col">Description</th>
+                            <th scope="col">Qty</th>
+                            <th scope="col">Rate</th>
+                            <th scope="col">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody id="bill-items"></tbody>
+                </table>
+                <dl class="bill-totals">
+                    <div>
+                        <dt>Total bottles delivered</dt>
+                        <dd id="bill-total-bottles"></dd>
+                    </div>
+                    <div class="bill-grand-total">
+                        <dt>Total bill amount</dt>
+                        <dd id="bill-total-amount"></dd>
+                    </div>
+                </dl>
+                <p class="bill-note">
+                    Free samples and replacements are not charged.
+                    This bill shows the value of this delivery, not the shop's
+                    total outstanding balance or payment status.
+                </p>
+                <p class="bill-agent">
+                    Delivered by: <strong id="bill-agent"></strong>
+                </p>
+                <footer class="bill-thanks">Thank you for your business!</footer>
+            </article>
+        </main>
+    </body>
+</html>
