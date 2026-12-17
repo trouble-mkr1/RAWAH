@@ -150,19 +150,27 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                     throw new Error('Simulated lost connection after save');
                 }
                 data = {
-                    delivery_id: '12',
+                    delivery_id: savedBodies.at(-1).items.length ? '12' : null,
                     payment_id: '23',
                     shop_name: 'Test Shop',
                     entry_date: '2026-12-07',
                     agent_name: 'Test User',
-                    items: [{ name: 'Grape Juice', bottle_ml: 220, sold_qty: 30, sample_qty: 2, replacement_qty: 3 }],
-                    sale_amount: '450.00',
-                    payment_amount: '300.00',
-                    payment_method: 'upi',
-                    balance: '250.00',
+                    items: savedBodies.at(-1).items.length ? [{ name: 'Grape Juice',
+                        bottle_ml: 220, sold_qty: 30, sample_qty: 2, replacement_qty: 3 }] : [],
+                    sale_amount: savedBodies.at(-1).items.length ? '450.00' : '0.00',
+                    payment_amount: savedBodies.at(-1).items.length ? '300.00' : '50.00',
+                    payment_method: savedBodies.at(-1).payment_method,
+                    balance: savedBodies.at(-1).items.length ? '250.00' : '50.00',
                     available_bottles: '550',
                     replayed: loseFirstSave
                 };
+            } else if (url.startsWith('/api/billing?')) {
+                data = { page: 1, has_more: false, bills: [{
+                    id: '42', bill_number: 'RW-2026-000042', delivery_date: '2026-12-01',
+                    shop_name_snapshot: 'Test Shop', address_snapshot: 'Mangalore',
+                    delivered_by_snapshot: 'Test User', product_count: 2,
+                    total_bottles: '55', sale_amount: '690.00'
+                }] };
             } else if (url === '/api/product-catalog') {
                 data = {
                     products: [{
@@ -327,6 +335,9 @@ test('delivery page computes a sale, locks the agent and retries the same entry'
     assert.ok(nodes.get('delivery-result-details').children.some(
         item => item.textContent === 'Delivery #12'
     ));
+    assert.ok(nodes.get('delivery-result-details').children.some(
+        item => item.href === '/bill/12'
+    ));
 });
 
 test('floating menu opens and closes without changing the page', async () => {
@@ -368,6 +379,10 @@ test('payment-only visit starts with no products and submits an empty item array
     await nodes.get('delivery-form').listeners.submit({ preventDefault() {} });
     assert.deepEqual(savedBodies[0].items, []);
     assert.equal(savedBodies[0].payment_amount, '50');
+    assert.ok(!nodes.get('delivery-result-details').children.some(item => item.href));
+    assert.ok(nodes.get('delivery-result-details').children.some(
+        item => item.textContent === 'Payment-only entry. No goods bill created.'
+    ));
 });
 
 
@@ -407,4 +422,15 @@ test('operating expense page saves salary and rent with correct employee rules',
     await form.listeners.submit({ preventDefault() {} });
     assert.equal(savedBodies[1].category, 'rent');
     assert.equal(savedBodies[1].employee_id, null);
+});
+
+
+test('billing page lists saved visits with the original bill links', async () => {
+    const { nodes, requests } = await openPage('/billing', ['billing']);
+    assert.equal(nodes.get('billing-section').hidden, false);
+    assert.ok(requests.some(url => url.startsWith('/api/billing?month=')));
+    const card = nodes.get('billing-list').children[0];
+    assert.ok(card.children.some(item => item.textContent === '₹690.00'));
+    assert.ok(card.children.some(item => item.href === '/bill/42'));
+    assert.equal(nodes.get('billing-next').disabled, true);
 });

@@ -401,6 +401,13 @@ window.RawahDelivery = (() => {
         for (const line of lines) {
             details.append(element('p', line));
         }
+        if (result.delivery_id) {
+            const link = element('a', 'View / print bill', 'primary link-button');
+            link.href = '/bill/' + encodeURIComponent(result.delivery_id);
+            details.append(link);
+        } else {
+            details.append(element('p', 'Payment-only entry. No goods bill created.', 'muted'));
+        }
         node('delivery-result').hidden = false;
     }
 
