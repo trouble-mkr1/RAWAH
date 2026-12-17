@@ -17,14 +17,23 @@ function materialName(value) {
     return name && !reserved.includes(name.toLowerCase()) ? name : null;
 }
 
-function productFields(body) {
+function productDetailsFields(body) {
     const name = cleanName(body?.name);
     const size = body?.bottle_ml;
-    const rawMaterials = body?.materials;
 
     if (!name || typeof size !== 'string' ||
-        !/^[1-9]\d{0,4}$/.test(size) || Number(size) > 10000 ||
-        !Array.isArray(rawMaterials) ||
+        !/^[1-9]\d{0,4}$/.test(size) || Number(size) > 10000) {
+        return null;
+    }
+
+    return { name, bottleMl: Number(size) };
+}
+
+function productFields(body) {
+    const details = productDetailsFields(body);
+    const rawMaterials = body?.materials;
+
+    if (!details || !Array.isArray(rawMaterials) ||
         rawMaterials.length < 1 || rawMaterials.length > 30) {
         return null;
     }
@@ -36,8 +45,7 @@ function productFields(body) {
     }
 
     return {
-        name,
-        bottleMl: Number(size),
+        ...details,
         materials
     };
 }
@@ -59,5 +67,6 @@ module.exports = {
     cleanName,
     materialName,
     productFields,
+    productDetailsFields,
     materialFields
 };

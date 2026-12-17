@@ -1,7 +1,8 @@
-# RAWAH Enterprises — Phase 7
+# RAWAH Enterprises — Phase 7.5
 
 Mobile-first, multi-product juice production, sales and accounts management.
-Products and materials are configured in Production Cost. Grape Juice (220 ml)
+Products and materials are configured in Production Cost. Product names and
+bottle sizes can be corrected there without rewriting delivery snapshots. Grape Juice (220 ml)
 is the original seeded product. Other juices can be created with their actual
 bottle sizes and materials.
 
@@ -9,8 +10,8 @@ bottle sizes and materials.
 
 Use your existing `dev` or `noob-developer` branch; sync with `main`.
 Keep `.env`, `.git`, `node_modules`, existing database and other source files.
-Resolve pending delivery retries and stop the app before applying Phase 7 files.
-See `PHASE_7_GUIDE.md` in the package. Existing Phase 6 databases need no
+Resolve pending delivery retries and stop the app before applying Phase 7.5 files.
+See `PHASE_7_5_GUIDE.md` in the package. Existing Phase 7 databases need no
 new migration. Do not rerun `schema.sql`. No new npm dependencies.
 
 ## Fresh installation
@@ -43,7 +44,8 @@ use the authenticated account for audit identity.
 One shop retains one running account. Grape's original default rate remains
 in `customers.default_rate` (now optional); other rates are stored in
 `customer_product_rates`. The view `customer_product_prices` exposes them
-uniformly. No price is guessed. Product selection in a delivery fills the
+uniformly. All selling rates, including grape, are edited in Product selling
+rates on each customer profile; editing shop details preserves prices. No price is guessed. Product selection in a delivery fills the
 configured rate, which may be overridden for that visit.
 
 Each delivery row is a product line with product identity, name and bottle
@@ -76,7 +78,9 @@ that visit; no new sale or payment is created when a bill is opened or printed.
 The number is RW-YYYY- followed by the visit ID padded to at least six digits.
 Samples and replacements have zero charges. Payment-only entries do not create
 an invoice for goods. A bill shows delivery value, not the customer's current
-balance or proof of payment. Use the phone browser print dialog to save a PDF.
+balance or proof of payment. Print / Save as PDF uses browser printing. Share
+prepares an A4 image-based PDF locally, opens the native share sheet when
+supported over HTTPS, and otherwise downloads the file directly.
 The billing permission controls the directory; delivery-only accounts can view
 only individual bills they recorded or delivered. Customers do not get logins.
 These are delivery bills, not a validated statutory tax invoice format.
@@ -84,4 +88,5 @@ These are delivery bills, not a validated statutory tax invoice format.
 Financial Dashboard metrics, monthly analysis, password recovery and deployment
 hardening remain later phases. Expense entries are append-only in this version;
 verify before entering real records. Automated tests simulate PostgreSQL;
-real database and phone acceptance testing is required.
+real database and phone acceptance testing is required. Direct sharing requires
+a supported HTTPS browser; the local HTTP testing workflow downloads the PDF.

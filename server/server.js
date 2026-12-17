@@ -72,7 +72,7 @@ function configure() {
     app.use('/api/stock', require('./routes/stock'));
     app.use('/api/delivery', require('./routes/delivery_backend'));
     app.use('/api/product-catalog', require('./routes/product_catalog_backend'));
-    app.use('/api/billing', require('./routes/billing_backend'));;
+    app.use('/api/billing', require('./routes/billing_backend'));
     app.use('/api/production-expenses', require('./routes/production_expenses_backend'));
     app.use('/api/operating-expenses', require('./routes/operating_expenses_backend'));
     app.get('/', (req, res) => res.redirect(req.user ? landingPage(req.user) : '/login'));

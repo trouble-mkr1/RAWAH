@@ -67,7 +67,7 @@ router.post('/', requireCsrf, async (req, res, next) => {
 
     if (!fields || opening === null || !validDate(date, today)) {
         return res.status(400).json({
-            error: 'Enter a valid shop name, optional grape rate, opening balance and date.'
+            error: 'Enter a valid shop name, opening balance and date.'
         });
     }
 
@@ -157,11 +157,12 @@ router.patch('/:id', requireCsrf, async (req, res, next) => {
         const result = await pool.query(
             `UPDATE customers
              SET shop_name = $1, phone = $2, address = $3,
-                 default_rate = $4, is_active = $5
+                 default_rate = CASE WHEN $7::boolean THEN $4 ELSE default_rate END,
+                 is_active = $5
              WHERE id = $6
              RETURNING id`,
             [fields.name, fields.phone, fields.address,
-                fields.rate, active, req.params.id]
+                fields.rate, active, req.params.id, Object.hasOwn(req.body, 'default_rate')]
         );
 
         if (!result.rowCount) {

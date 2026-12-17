@@ -416,3 +416,31 @@ legend {
         padding: .85rem;
     }
 }
+
+/* Phase 7.5: the floating menu expands from the top-right. */
+@media (prefers-reduced-motion: no-preference) {
+    .navigation:not([hidden]) {
+        transform-origin: top right;
+        animation: menu-expand 480ms cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    @keyframes menu-expand {
+        from {
+            opacity: 0;
+            transform: scale(.24, .08);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+
+    .menu-backdrop:not([hidden]) {
+        animation: backdrop-fade 300ms ease-out both;
+    }
+
+    @keyframes backdrop-fade {
+        from { opacity: 0; }
+        to { opacity: 1; }
+    }
+}

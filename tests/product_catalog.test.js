@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
     productFields,
+    productDetailsFields,
     materialFields
 } = require('../server/product_catalog_validation');
 const { canRecordFor } = require('../server/delivery_access');
@@ -76,6 +77,13 @@ test('catalog API rejects delivery-only accounts and validates input', async () 
 
     pool.query = async (sql, params = []) => {
         statements.push({ sql, params });
+
+        if (sql.includes('UPDATE products')) {
+            if (params[1] === 'Duplicate') {
+                throw Object.assign(new Error('duplicate'), { code: '23505' });
+            }
+            return rows(params[0] === '1' ? [{ id: '1' }] : []);
+        }
 
         if (sql.includes('FROM products')) {
             return rows(products);
@@ -174,9 +182,35 @@ test('catalog API rejects delivery-only accounts and validates input', async () 
             { name: 'Fresh grapes', is_active: true }
         );
         assert.equal(response.status, 200);
+
+        const details = { name: 'Grape Juice corrected', bottle_ml: '200' };
+        const before = statements.length;
+        assert.equal((await request('/1', 'delivery', 'PATCH', details)).status, 403);
+        assert.equal((await request('/1', 'production_cost', 'PATCH', details, false)).status, 403);
+        assert.equal((await request('/1', 'production_cost', 'PATCH', { ...details, bottle_ml: '0' })).status, 400);
+        assert.equal(statements.length, before);
+        assert.equal((await request('/1', 'production_cost', 'PATCH', details)).status, 200);
+        assert.deepEqual(statements.at(-1).params, ['1', details.name, 200]);
+        assert.match(statements.at(-1).sql, /UPDATE products SET name = \$2, bottle_ml = \$3/);
+        assert.equal((await request('/99', 'production_cost', 'PATCH', details)).status, 404);
+        assert.equal((await request('/1', 'production_cost', 'PATCH', { ...details, name: 'Duplicate' })).status, 409);
     } finally {
         pool.query = originalQuery;
         pool.connect = originalConnect;
         await new Promise(resolve => server.close(resolve));
+    }
+});
+
+
+test('product details validation is independent of materials', () => {
+    assert.deepEqual(productDetailsFields({ name: '  Grape Juice  ', bottle_ml: '200' }),
+        { name: 'Grape Juice', bottleMl: 200 });
+    for (const body of [
+        { name: '', bottle_ml: '220' },
+        { name: 'Juice', bottle_ml: '0' },
+        { name: 'Juice', bottle_ml: '220.5' },
+        { name: 'Juice', bottle_ml: '10001' }
+    ]) {
+        assert.equal(productDetailsFields(body), null);
     }
 });

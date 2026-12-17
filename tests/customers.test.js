@@ -226,7 +226,15 @@ test('customer routes enforce permissions and preserve ledger records', async ()
             }
         });
         assert.equal(update.status, 200);
-        assert.deepEqual(queries.at(-1).params, ['Updated Shop', null, null, '16.00', false, '42']);
+        assert.deepEqual(queries.at(-1).params, ['Updated Shop', null, null, '16.00', false, '42', true]);
+        const detailsOnly = await request('/42', {
+            method: 'PATCH',
+            body: { shop_name: 'Updated Shop', is_active: true }
+        });
+        assert.equal(detailsOnly.status, 200);
+        assert.deepEqual(queries.at(-1).params,
+            ['Updated Shop', null, null, null, true, '42', false]);
+        assert.match(queries.at(-1).sql, /ELSE default_rate END/);
         const badUpdate = await request('/42', {
             method: 'PATCH',
             body: { ...shop, is_active: true }

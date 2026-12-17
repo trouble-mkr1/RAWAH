@@ -50,3 +50,33 @@
     margin-top: .75rem;
     padding-top: .75rem;
 }
+
+/* Smooth expanding native details without changing keyboard behaviour. */
+@media (prefers-reduced-motion: no-preference) {
+    @supports (interpolate-size: allow-keywords) and selector(details::details-content) {
+        #product-catalog-section details::details-content {
+            interpolate-size: allow-keywords;
+            block-size: 0;
+            overflow: clip;
+            opacity: 0;
+            transition: block-size 600ms ease, opacity 400ms ease,
+                content-visibility 600ms allow-discrete;
+        }
+
+        #product-catalog-section details[open]::details-content {
+            block-size: auto;
+            opacity: 1;
+        }
+    }
+
+    @supports not ((interpolate-size: allow-keywords) and selector(details::details-content)) {
+        #product-catalog-section details[open] > :not(summary) {
+            animation: catalog-reveal 500ms ease-out both;
+        }
+
+        @keyframes catalog-reveal {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    }
+}

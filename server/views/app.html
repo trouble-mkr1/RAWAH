@@ -308,10 +308,6 @@
                             <label for="shop-address">Address (optional)</label>
                             <textarea id="shop-address" name="address" maxlength="500" rows="2"></textarea>
 
-                            <label for="shop-rate">Grape Juice default rate (₹, optional)</label>
-                            <input id="shop-rate" name="default_rate" type="number"
-                                inputmode="decimal" min="0.01" max="9999999999.99" step="0.01">
-
                             <label for="shop-opening">Opening balance (₹)</label>
                             <input id="shop-opening" name="opening_balance" type="number"
                                 inputmode="decimal" min="-9999999999.99" max="9999999999.99"
@@ -322,6 +318,7 @@
                             <input id="shop-opening-date" name="opening_date" type="date" required>
                             <p class="muted">Do not enter the same debt again as an old delivery.</p>
 
+                            <p class="muted">Set selling rates for all juices after saving the shop.</p>
                             <button class="primary" type="submit">Save customer</button>
                         </form>
                     </details>
@@ -376,10 +373,6 @@
                                 <label for="edit-shop-address">Address (optional)</label>
                                 <textarea id="edit-shop-address" name="address" maxlength="500" rows="2"></textarea>
 
-                                <label for="edit-shop-rate">Grape Juice default rate (₹, optional)</label>
-                                <input id="edit-shop-rate" name="default_rate" type="number"
-                                    inputmode="decimal" min="0.01" max="9999999999.99" step="0.01">
-
                                 <label class="check">
                                     <input name="is_active" type="checkbox">
                                     Shop active
@@ -391,7 +384,7 @@
 
                         <div class="panel">
                             <h2>Product selling rates</h2>
-                            <p class="muted">Set a rate for each additional juice. Rates do not change past deliveries.</p>
+                            <p class="muted">Set a rate for each juice, including grape. Rates do not change past deliveries.</p>
                             <div id="customer-product-rates"></div>
                             <p id="customer-rates-message" class="message" role="status" hidden></p>
                         </div>

@@ -3,6 +3,24 @@
     const node = id => document.getElementById(id);
     const format = window.RawahBillingFormat;
 
+    let shareFile = null;
+
+    async function prepareShare(bill) {
+        const status = node('bill-share-status');
+        status.textContent = 'Preparing shareable PDF...';
+        try {
+            const pdf = await window.RawahBillShare.generate(bill);
+            shareFile = new File([pdf], bill.bill_number + '.pdf', {
+                type: 'application/pdf'
+            });
+            node('bill-share').disabled = false;
+            status.textContent = 'Share sends the PDF on supported HTTPS browsers. ' +
+                'On local HTTP, it downloads the PDF directly.';
+        } catch (error) {
+            status.textContent = 'Share PDF unavailable. Use Print / Save as PDF instead.';
+        }
+    }
+
     function addLine(label, qty, rate, amount) {
         const row = document.createElement('tr');
         for (const value of [label, qty, format.money(rate), format.money(amount)]) {
@@ -39,10 +57,25 @@
         node('bill-document').hidden = false;
         node('bill-message').hidden = true;
         node('bill-print').disabled = false;
+        prepareShare(bill);
     }
 
     async function init() {
         node('bill-print').addEventListener('click', () => window.print());
+        node('bill-share').addEventListener('click', async () => {
+            if (!shareFile) {
+                return;
+            }
+            const button = node('bill-share');
+            button.disabled = true;
+            try {
+                node('bill-share-status').textContent = await window.RawahBillShare.share(shareFile);
+            } catch (error) {
+                node('bill-share-status').textContent = 'Sharing failed. Use Print / Save as PDF.';
+            } finally {
+                button.disabled = false;
+            }
+        });
         try {
             const id = location.pathname.split('/').filter(Boolean).pop();
             const response = await fetch('/api/billing/' + encodeURIComponent(id));

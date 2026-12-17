@@ -130,3 +130,7 @@
 .customer-history-amount {
     font-weight: 700;
 }
+
+.customer-metrics .customer-metric:first-child {
+    grid-column: 1 / -1;
+}

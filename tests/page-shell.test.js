@@ -171,6 +171,9 @@ async function openPage(pagePath, permissions = null, loseFirstSave = false) {
                     delivered_by_snapshot: 'Test User', product_count: 2,
                     total_bottles: '55', sale_amount: '690.00'
                 }] };
+            } else if (url === '/api/product-catalog/1' && options.method === 'PATCH') {
+                savedBodies.push(JSON.parse(options.body));
+                data = { id: '1' };
             } else if (url === '/api/product-catalog') {
                 data = {
                     products: [{
@@ -362,9 +365,13 @@ test('production cost opens the product catalog and displays materials', async (
     const card = nodes.get('product-cards').children[0];
     assert.equal(card.children[0].textContent, 'Grape Juice');
     assert.equal(card.children[1].textContent, '220 ml · Existing product');
-    assert.ok(card.children[2].children.some(
+    const materials = card.children.find(child =>
+        child.children?.[0]?.textContent === 'Manage production materials');
+    assert.ok(materials.children.some(
         item => item.children?.[0]?.textContent === 'Grapes'
     ));
+    assert.ok(card.children.some(child =>
+        child.children?.[0]?.textContent === 'Edit product details'));
 });
 
 
@@ -396,7 +403,9 @@ test('production cost records shared utilities and product materials separately'
     assert.equal(savedBodies[0].scope, 'shared');
     assert.equal(savedBodies[0].category, 'electricity');
     assert.equal(savedBodies[0].amount, '1000.00');
-    const productForm = nodes.get('product-cards').children[0].children[3].children[1];
+    const card = nodes.get('product-cards').children[0];
+    const productForm = card.children.find(child =>
+        child.children?.[0]?.textContent === '+ Record expense').children[1];
     productForm.children[2].children[0].value = '50.00';
     await productForm.listeners.submit({ preventDefault() {} });
     assert.equal(savedBodies[1].scope, 'product');
@@ -433,4 +442,17 @@ test('billing page lists saved visits with the original bill links', async () =>
     assert.ok(card.children.some(item => item.textContent === '₹690.00'));
     assert.ok(card.children.some(item => item.href === '/bill/42'));
     assert.equal(nodes.get('billing-next').disabled, true);
+});
+
+
+test('product details editor sends only name and bottle size', async () => {
+    const { nodes, savedBodies } = await openPage('/production-cost', ['production_cost']);
+    const card = nodes.get('product-cards').children[0];
+    const details = card.children.find(child =>
+        child.children?.[0]?.textContent === 'Edit product details');
+    const form = details.children[1];
+    form.children[0].children[0].value = 'Fresh Grape Juice';
+    form.children[1].children[0].value = '200';
+    await form.listeners.submit({ preventDefault() {} });
+    assert.deepEqual(savedBodies[0], { name: 'Fresh Grape Juice', bottle_ml: '200' });
 });

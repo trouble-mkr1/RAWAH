@@ -8,6 +8,7 @@
         <link rel="stylesheet" href="/css/style.css">
         <link rel="stylesheet" href="/css/billing_page.css">
         <script src="/js/billing_format.js" defer></script>
+        <script src="/js/bill_share_pdf.js" defer></script>
         <script src="/js/bill_print_page.js" defer></script>
     </head>
     <body class="bill-print-page">
@@ -16,12 +17,16 @@
                 <a id="bill-back" href="/" class="secondary link-button">
                     Return to workspace
                 </a>
-                <button id="bill-print" type="button" class="primary" disabled>
-                    Print / Save as PDF
-                </button>
-                <p class="muted">
-                    Use your phone's print dialog to save a PDF, then share it
-                    with the shop if needed.
+                <div class="bill-action-row">
+                    <button id="bill-print" type="button" class="primary" disabled>
+                        Print / Save as PDF
+                    </button>
+                    <button id="bill-share" type="button" class="primary bill-share" disabled>
+                        Share
+                    </button>
+                </div>
+                <p id="bill-share-status" class="muted" role="status">
+                    Print or share a PDF of this bill.
                 </p>
             </div>
             <p id="bill-message" class="message" role="status">Loading bill...</p>

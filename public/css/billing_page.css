@@ -232,3 +232,18 @@
         break-after: avoid;
     }
 }
+
+.bill-items tr:not(:first-child) .bill-product-name {
+    border-top: 10px solid white;
+}
+
+.bill-action-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: .6rem;
+}
+
+.bill-share {
+    background: #175a9c;
+    color: white;
+}

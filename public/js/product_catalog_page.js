@@ -119,6 +119,41 @@ window.RawahProductCatalog = (() => {
         return row;
     }
 
+    function editProductDetails(product) {
+        const details = document.createElement('details');
+        details.append(element('summary', 'Edit product details', 'catalog-summary'));
+        const form = element('form', '', 'catalog-material-form');
+        const name = textInput('name', 'Product name', product.name);
+        const size = textInput('bottle_ml', 'Bottle size (ml)', String(product.bottle_ml));
+        size.input.type = 'number';
+        size.input.inputMode = 'numeric';
+        size.input.min = '1';
+        size.input.max = '10000';
+        size.input.step = '1';
+        const button = submitButton('Save product details');
+        const status = element('p', '', 'message');
+        status.hidden = true;
+        status.setAttribute('role', 'status');
+        form.append(name.wrapper, size.wrapper, element('p',
+            'Correct catalogue details here. Past bills stay unchanged. ' +
+            'For a genuinely different bottle size with separate stock, create a new product.',
+            'muted'), button, status);
+
+        wireSave(form, button, status, async () => {
+            await Rawah.api(endpoint + '/' + product.id, {
+                method: 'PATCH',
+                body: JSON.stringify({
+                    name: name.input.value,
+                    bottle_ml: size.input.value
+                })
+            });
+            await loadProducts();
+            message('Product details updated.');
+        });
+        details.append(form);
+        return details;
+    }
+
     function renderProduct(product, openProduct) {
         const card = element('article', '', 'panel');
         card.append(element('h2', product.name));
@@ -162,7 +197,8 @@ window.RawahProductCatalog = (() => {
         });
 
         details.append(form);
-        card.append(details, window.RawahProductionExpenses.expenseForm(product));
+        card.append(editProductDetails(product), details,
+            window.RawahProductionExpenses.expenseForm(product));
         return card;
     }
 

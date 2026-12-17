@@ -4,6 +4,7 @@ const { requirePermission, requireCsrf } = require('../middleware/auth');
 const { validId } = require('../customer-validation');
 const {
     productFields,
+    productDetailsFields,
     materialName,
     materialFields
 } = require('../product_catalog_validation');
@@ -99,6 +100,36 @@ router.post('/', requireCsrf, async (req, res, next) => {
         if (client) {
             client.release();
         }
+    }
+});
+
+// Only catalogue metadata changes. Stock and historical delivery snapshots
+// stay linked to the same product ID and are never rewritten.
+router.patch('/:productId', requireCsrf, async (req, res, next) => {
+    const { productId } = req.params;
+    const fields = productDetailsFields(req.body);
+
+    if (!validId(productId) || !fields) {
+        return res.status(400).json({ error: 'Enter a valid name and bottle size.' });
+    }
+
+    try {
+        const result = await pool.query(
+            `UPDATE products SET name = $2, bottle_ml = $3
+             WHERE id = $1 RETURNING id`,
+            [productId, fields.name, fields.bottleMl]
+        );
+        if (!result.rowCount) {
+            return res.status(404).json({ error: 'Product not found.' });
+        }
+        res.json({ id: result.rows[0].id });
+    } catch (error) {
+        if (error.code === '23505') {
+            return res.status(409).json({
+                error: 'A product with this name and bottle size already exists.'
+            });
+        }
+        next(error);
     }
 });
 

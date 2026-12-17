@@ -13,9 +13,6 @@ window.RawahCustomerRates = (() => {
                 return;
             }
             for (const product of data.products) {
-                if (product.legacy_grape) {
-                    continue; // Grape rate is edited in the existing shop form.
-                }
                 const form = document.createElement('form');
                 const label = document.createElement('label');
                 label.textContent = product.name + ' · ' + product.bottle_ml + ' ml (₹)';
@@ -56,7 +53,7 @@ window.RawahCustomerRates = (() => {
                 });
                 list.append(form);
             }
-            Rawah.showMessage(message, list.children.length ? '' : 'No additional products yet.');
+            Rawah.showMessage(message, list.children.length ? '' : 'No products yet.');
         } catch (error) {
             if (current === generation) {
                 Rawah.showMessage(message, error.message, true);
