@@ -113,6 +113,9 @@ async function initialize() {
     } else if (page.path === '/salary-expenses') {
         document.getElementById('operating-expense-section').hidden = false;
         await window.RawahOperatingExpenses.init();
+    } else if (page.path === '/billing') {
+        document.getElementById('billing-section').hidden = false;
+        await window.RawahBilling.init();
     } else if (page.path === '/users') {
         document.getElementById('users-section').hidden = false;
         await window.RawahUsers.init();

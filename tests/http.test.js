@@ -155,6 +155,8 @@ test('HTTP authentication and page restrictions with simulated database', async 
     try {
         assert.equal((await get('/login')).status, 200);
         assert.equal((await get('/dashboard')).status, 302);
+        assert.equal((await get('/bill/42')).status, 302);
+        assert.equal((await get('/api/billing')).status, 401);
         assert.equal((await get('/api/users')).status, 401);
         assert.equal((await post('/api/auth/login', {
             username: 'driver',
@@ -170,6 +172,9 @@ test('HTTP authentication and page restrictions with simulated database', async 
         const me = await (await get('/api/auth/me', driverCookie)).json();
         assert.deepEqual(me.user.permissions, ['delivery']);
         assert.equal((await get('/delivery', driverCookie)).status, 200);
+        assert.equal((await get('/billing', driverCookie)).status, 403);
+        assert.equal((await get('/api/billing', driverCookie)).status, 403);
+        assert.equal((await get('/bill/42', driverCookie)).status, 200);
         assert.equal((await get('/dashboard', driverCookie)).status, 403);
         assert.equal((await get('/stock', driverCookie)).status, 403);
         assert.equal((await get('/api/stock/dashboard-summary', driverCookie)).status, 403);
@@ -186,6 +191,8 @@ test('HTTP authentication and page restrictions with simulated database', async 
         const stockCookie = stockLogin.headers.get('set-cookie').split(';')[0];
         assert.equal((await stockLogin.json()).redirect, '/stock');
         assert.equal((await get('/stock', stockCookie)).status, 200);
+        assert.equal((await get('/bill/42', stockCookie)).status, 403);
+        assert.equal((await get('/api/billing/42', stockCookie)).status, 403);
         assert.equal((await get('/dashboard', stockCookie)).status, 403);
         assert.equal((await get('/api/delivery/options', stockCookie)).status, 403);
         assert.equal((await get('/analysis', stockCookie)).status, 403);

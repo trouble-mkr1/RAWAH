@@ -1,4 +1,4 @@
-# RAWAH Enterprises — Phase 6
+# RAWAH Enterprises — Phase 7
 
 Mobile-first, multi-product juice production, sales and accounts management.
 Products and materials are configured in Production Cost. Grape Juice (220 ml)
@@ -9,10 +9,9 @@ bottle sizes and materials.
 
 Use your existing `dev` or `noob-developer` branch; sync with `main`.
 Keep `.env`, `.git`, `node_modules`, existing database and other source files.
-Resolve any pending delivery retries and stop all app instances before backing
-up the database and applying the Phase 6 files and migration.
-See `PHASE_6_GUIDE.md` in the package. Do not rerun `schema.sql` on an existing
-installation. No new npm dependencies.
+Resolve pending delivery retries and stop the app before applying Phase 7 files.
+See `PHASE_7_GUIDE.md` in the package. Existing Phase 6 databases need no
+new migration. Do not rerun `schema.sql`. No new npm dependencies.
 
 ## Fresh installation
 
@@ -69,7 +68,20 @@ material labels and recorded amounts are preserved. Salary, Rent & Food records
 actual payments, including partial salary payments, with employee administration
 and monthly histories. Each expense stores the authenticated recorder.
 
-Printable mixed-product billing, financial Dashboard metrics, monthly analysis,
-password recovery and deployment hardening remain later phases. Expense entries
-are append-only in this version; verify before entering real records. Automated tests simulate the
-PostgreSQL database; real database/phone acceptance testing is required.
+## Billing
+
+The Billing page lists saved delivery visits and supports month and text search.
+One bill is reconstructed from the original snapshots of all product lines in
+that visit; no new sale or payment is created when a bill is opened or printed.
+The number is RW-YYYY- followed by the visit ID padded to at least six digits.
+Samples and replacements have zero charges. Payment-only entries do not create
+an invoice for goods. A bill shows delivery value, not the customer's current
+balance or proof of payment. Use the phone browser print dialog to save a PDF.
+The billing permission controls the directory; delivery-only accounts can view
+only individual bills they recorded or delivered. Customers do not get logins.
+These are delivery bills, not a validated statutory tax invoice format.
+
+Financial Dashboard metrics, monthly analysis, password recovery and deployment
+hardening remain later phases. Expense entries are append-only in this version;
+verify before entering real records. Automated tests simulate PostgreSQL;
+real database and phone acceptance testing is required.
